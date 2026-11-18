@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { Snowflake, MapPin, ChevronDown, RefreshCw } from "lucide-react";
+import { Snowflake, MapPin, ChevronDown, RefreshCw, Map as MapIcon } from "lucide-react";
 import { MUNICIPALITIES, type Municipality } from "@/lib/domain";
 import { formatTime } from "@/lib/time";
 
@@ -79,6 +79,16 @@ export function Header({
         </div>
 
         <div className="flex-1" />
+
+        {/* Map View Toggle */}
+        <Link
+          href="/map"
+          aria-label="Open interactive rink map"
+          className="inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-full bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs ring-1 ring-slate-200 hover:bg-slate-100 hover:text-ice-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-ice-500"
+        >
+          <MapIcon className="size-3.5 text-ice-600" aria-hidden />
+          <span>Map</span>
+        </Link>
 
         {/* Refresh / sync button */}
         <div className="relative">

@@ -7,6 +7,7 @@ export async function GET() {
 
   const routes = [
     { loc: "https://www.icefinder.ca/", priority: "1.0", changefreq: "hourly" },
+    { loc: "https://www.icefinder.ca/map", priority: "0.7", changefreq: "hourly" },
     { loc: "https://www.icefinder.ca/figure-skating", priority: "0.9", changefreq: "hourly" },
     { loc: "https://www.icefinder.ca/drop-in-hockey", priority: "0.9", changefreq: "hourly" },
     { loc: "https://www.icefinder.ca/stick-and-puck", priority: "0.9", changefreq: "hourly" },

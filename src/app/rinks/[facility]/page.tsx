@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { IceFinderApp } from "@/components/IceFinderApp";
 import { CATEGORY_LABELS, FACILITIES, municipalityToTab } from "@/lib/domain";
-import { FACILITY_CONTACTS, getFacilitySheets } from "@/lib/facilities";
+import { FACILITY_CONTACTS, getFacilitySheets, getNearbyFacilities } from "@/lib/facilities";
 import { getFeed } from "@/lib/queries";
 import { buildSportsEventSchema } from "@/lib/schema";
 import { formatDayHeading, formatTimeRange } from "@/lib/time";
@@ -91,10 +91,29 @@ export default async function RinkPage({ params }: RouteProps) {
   // Upcoming sessions for the next 7 days in Supabase/feed filtered strictly to this facility
   const now = Date.now();
   const in7Days = now + 7 * 24 * 60 * 60 * 1000;
+  const in48Hours = now + 48 * 60 * 60 * 1000;
   const upcomingSessions = feed.sessions.filter((s) => {
     const startMs = new Date(s.startTime).getTime();
     const endMs = new Date(s.endTime).getTime();
     return s.facilitySlug === facilitySlug && endMs > now && startMs <= in7Days;
+  });
+
+  const nearbyArenas = getNearbyFacilities(facilitySlug, 4).map(({ facility, distanceKm }) => {
+    const openSessions48h = feed.sessions.filter((s) => {
+      if (s.facilitySlug !== facility.slug) return false;
+      const startMs = new Date(s.startTime).getTime();
+      const endMs = new Date(s.endTime).getTime();
+      if (endMs <= now || startMs > in48Hours) return false;
+      return s.openSpots > 0 || Boolean(s.is_walkin);
+    }).length;
+
+    return {
+      slug: facility.slug,
+      name: facility.name,
+      municipality: facility.municipality,
+      distanceKm,
+      openSessions48h,
+    };
   });
 
   const hasMajorAlias = contact.aliases?.includes("8 Rinks");
@@ -304,6 +323,7 @@ export default async function RinkPage({ params }: RouteProps) {
           scheduleUrl: contact.scheduleUrl,
           municipality: facilityMunicipality,
         }}
+        nearbyArenas={nearbyArenas}
         seoTitle={title}
         seoDescription={description}
       />

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarDays, ChevronDown, MapPin, SearchX, Building2, Phone, Layers, ExternalLink } from "lucide-react";
+import { CalendarDays, ChevronDown, MapPin, MapPinPlus, SearchX, Building2, Phone, Layers, ExternalLink, Navigation } from "lucide-react";
 import {
   CATEGORIES,
   CATEGORY_LABELS,
@@ -27,6 +27,7 @@ import { SessionCard, hasGoalieNeeded, isGoalieFree } from "./SessionCard";
 import { Footer } from "./Footer";
 import { Header } from "./Header";
 import { DateFilterRibbon } from "./DateFilterRibbon";
+import { RequestRinkModal } from "./RequestRinkModal";
 
 type DateMode = "today" | "tomorrow" | "3days" | "week" | "weekend" | "pick";
 type CategoryFilter = "all" | Category;
@@ -106,6 +107,14 @@ export interface FacilityHeaderInfo {
   municipality: string;
 }
 
+export interface NearbyArenaItem {
+  slug: string;
+  name: string;
+  municipality: string;
+  distanceKm: number;
+  openSessions48h: number;
+}
+
 interface IceFinderAppProps {
   initialFeed: FeedPayload;
   initialMunicipality?: Municipality;
@@ -113,6 +122,7 @@ interface IceFinderAppProps {
   initialFacility?: string;
   initialDateMode?: DateMode;
   facilityInfo?: FacilityHeaderInfo;
+  nearbyArenas?: NearbyArenaItem[];
   seoTitle?: string;
   seoDescription?: string;
 }
@@ -124,6 +134,7 @@ export function IceFinderApp({
   initialFacility,
   initialDateMode,
   facilityInfo,
+  nearbyArenas,
   seoTitle,
   seoDescription,
 }: IceFinderAppProps) {
@@ -146,6 +157,7 @@ export function IceFinderApp({
   const router = useRouter();
 
   const [toast, setToast] = useState<string | null>(null);
+  const [requestRinkOpen, setRequestRinkOpen] = useState(false);
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
@@ -676,6 +688,14 @@ export function IceFinderApp({
               >
                 Reset filters
               </button>
+              <button
+                type="button"
+                onClick={() => setRequestRinkOpen(true)}
+                className="inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-full bg-ice-50 px-5 text-sm font-semibold text-ice-800 ring-1 ring-ice-200 hover:bg-ice-100 cursor-pointer"
+              >
+                <MapPinPlus className="size-4 text-ice-600" aria-hidden />
+                Missing a Rink?
+              </button>
             </div>
           </div>
         ) : (
@@ -775,7 +795,62 @@ export function IceFinderApp({
           </div>
         </section>
 
+        {nearbyArenas && nearbyArenas.length > 0 && (
+          <section
+            aria-labelledby="nearby-arenas-heading"
+            className="mt-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Navigation className="size-4 text-ice-600" aria-hidden />
+                <h2 id="nearby-arenas-heading" className="text-base font-extrabold text-slate-900">
+                  Nearby Arenas
+                </h2>
+              </div>
+              <span className="text-xs font-medium text-slate-500">
+                Next 48 hours
+              </span>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {nearbyArenas.map((nearby) => (
+                <Link
+                  key={nearby.slug}
+                  href={`/rinks/${nearby.slug}`}
+                  className="group flex flex-col justify-between rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 transition hover:border-ice-300 hover:bg-ice-50/50"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-sm font-bold text-slate-900 group-hover:text-ice-700 transition">
+                      {nearby.name} →
+                    </span>
+                    <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 ring-1 ring-slate-200">
+                      {nearby.municipality}
+                    </span>
+                  </div>
+                  <div className="mt-2 flex items-center gap-2 text-xs text-slate-600">
+                    <span className="font-semibold text-slate-800">
+                      {nearby.distanceKm.toFixed(1)} km away
+                    </span>
+                    <span aria-hidden>·</span>
+                    <span
+                      className={`font-semibold ${
+                        nearby.openSessions48h > 0 ? "text-emerald-700" : "text-slate-500"
+                      }`}
+                    >
+                      {nearby.openSessions48h}{" "}
+                      {nearby.openSessions48h === 1 ? "open session" : "open sessions"}
+                    </span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
         <Footer />
+        <RequestRinkModal
+          isOpen={requestRinkOpen}
+          onClose={() => setRequestRinkOpen(false)}
+        />
       </main>
     </div>
   );

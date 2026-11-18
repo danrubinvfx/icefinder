@@ -1,10 +1,33 @@
-import React from "react";
+"use client";
+
+import React, { useState } from "react";
 import Link from "next/link";
+import { Map, MapPinPlus } from "lucide-react";
+import { RequestRinkModal } from "./RequestRinkModal";
 
 export function Footer() {
+  const [requestModalOpen, setRequestModalOpen] = useState(false);
+
   return (
     <footer className="mt-8 border-t border-slate-200/80 pt-6 pb-6 text-center text-xs leading-relaxed text-slate-600">
       <div className="mx-auto max-w-2xl space-y-3 px-4">
+        <div className="flex flex-wrap items-center justify-center gap-2 pb-1">
+          <Link
+            href="/map"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-800 shadow-2xs ring-1 ring-slate-200 hover:bg-slate-100 hover:text-ice-700 transition"
+          >
+            <Map className="size-3.5 text-ice-600" aria-hidden />
+            Interactive Rink Map
+          </Link>
+          <button
+            type="button"
+            onClick={() => setRequestModalOpen(true)}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-ice-50 px-3.5 py-1.5 text-xs font-semibold text-ice-800 ring-1 ring-ice-200 hover:bg-ice-100 transition cursor-pointer"
+          >
+            <MapPinPlus className="size-3.5 text-ice-600" aria-hidden />
+            Missing a Rink?
+          </button>
+        </div>
         <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs text-slate-700 font-medium">
           <span className="text-slate-800 font-bold">Browse by Sport:</span>
           <Link href="/figure-skating" className="hover:text-ice-600 underline underline-offset-2 py-1 inline-block">
@@ -97,6 +120,10 @@ export function Footer() {
           Built for Metro Vancouver skaters
         </p>
       </div>
+      <RequestRinkModal
+        isOpen={requestModalOpen}
+        onClose={() => setRequestModalOpen(false)}
+      />
     </footer>
   );
 }

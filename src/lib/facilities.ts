@@ -4,6 +4,8 @@ export interface FacilityContact {
   municipality: string;
   phone: string;
   scheduleUrl: string;
+  lat: number;
+  lng: number;
   aliases?: string[];
 }
 
@@ -15,6 +17,8 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     municipality: 'Burnaby',
     phone: '(604) 297-4522',
     scheduleUrl: 'https://anc.ca.apm.activecommunities.com/burnaby/activity/search?onlineSiteId=0&center_ids=180&viewMode=list',
+    lat: 49.2186,
+    lng: -122.9452,
     aliases: ['Rosemary Brown Arena', 'Rosemary Brown Rink'],
   },
   'kensington': {
@@ -23,6 +27,8 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     municipality: 'Burnaby',
     phone: '(604) 297-4520',
     scheduleUrl: 'https://anc.ca.apm.activecommunities.com/burnaby/activity/search?onlineSiteId=0&center_ids=147&viewMode=list',
+    lat: 49.279,
+    lng: -122.971,
     aliases: ['Kensington Complex', 'Kensington Arena'],
   },
   'bill-copeland': {
@@ -31,6 +37,8 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     municipality: 'Burnaby',
     phone: '(604) 297-4521',
     scheduleUrl: 'https://anc.ca.apm.activecommunities.com/burnaby/activity/search?onlineSiteId=0&center_ids=146&viewMode=list',
+    lat: 49.2487,
+    lng: -122.9757,
     aliases: ['Copeland Arena', 'Bill Copeland Sports Centre'],
   },
   'scotia-barn': {
@@ -39,6 +47,8 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     municipality: 'Burnaby',
     phone: '(604) 291-0626',
     scheduleUrl: 'https://apps.daysmartrecreation.com/dash/x/#/online/canlan/programs?facility_ids=1',
+    lat: 49.2575,
+    lng: -122.969,
     aliases: ['8 Rinks', 'Eight Rinks', 'Burnaby 8 Rinks', 'Canlan Sports Burnaby'],
   },
   // Coquitlam
@@ -48,6 +58,8 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     municipality: 'Coquitlam',
     phone: '(604) 927-6027',
     scheduleUrl: '/schedules/coquitlam-poirier',
+    lat: 49.2608,
+    lng: -122.829,
     aliases: ['Poirier Sport & Leisure Complex', 'Coquitlam Poirier Arena'],
   },
   // Delta
@@ -57,6 +69,8 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     municipality: 'Delta',
     phone: '(604) 952-3075',
     scheduleUrl: 'https://cityofdelta.perfectmind.com/24140/Clients/BookMe4BookingPages/Classes?calendarId=c9b7ca71-56dc-43e3-aec7-d976239a5660&widgetId=0da93182-93fb-4314-87bd-a8ba4ee9a4c9&embed=False',
+    lat: 49.1447,
+    lng: -122.9103,
     aliases: [],
   },
   'north-delta': {
@@ -65,6 +79,8 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     municipality: 'Delta',
     phone: '(604) 952-3045',
     scheduleUrl: 'https://cityofdelta.perfectmind.com/24140/Clients/BookMe4BookingPages/Classes?calendarId=c9b7ca71-56dc-43e3-aec7-d976239a5660&widgetId=0da93182-93fb-4314-87bd-a8ba4ee9a4c9&embed=False',
+    lat: 49.1554,
+    lng: -122.9067,
     aliases: [],
   },
   'south-delta': {
@@ -73,6 +89,8 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     municipality: 'Delta',
     phone: '(604) 952-3020',
     scheduleUrl: 'https://cityofdelta.perfectmind.com/24140/Clients/BookMe4BookingPages/Classes?calendarId=c9b7ca71-56dc-43e3-aec7-d976239a5660&widgetId=0da93182-93fb-4314-87bd-a8ba4ee9a4c9&embed=False',
+    lat: 49.0347,
+    lng: -123.0717,
     aliases: [],
   },
   'tilbury': {
@@ -81,6 +99,8 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     municipality: 'Delta',
     phone: '(604) 952-3000',
     scheduleUrl: 'https://cityofdelta.perfectmind.com/24140/Clients/BookMe4BookingPages/Classes?calendarId=c9b7ca71-56dc-43e3-aec7-d976239a5660&widgetId=0da93182-93fb-4314-87bd-a8ba4ee9a4c9&embed=False',
+    lat: 49.1332,
+    lng: -123.0116,
     aliases: [],
   },
   // North Vancouver (NVRC)
@@ -90,6 +110,8 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     municipality: 'North Vancouver',
     phone: '(604) 987-7529',
     scheduleUrl: 'https://www.nvrc.ca/skating',
+    lat: 49.3303,
+    lng: -123.0674,
     aliases: [],
   },
   'karen-magnussen': {
@@ -98,6 +120,8 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     municipality: 'North Vancouver',
     phone: '(604) 987-7529',
     scheduleUrl: 'https://www.nvrc.ca/skating',
+    lat: 49.3308,
+    lng: -123.0336,
     aliases: [],
   },
   // Richmond
@@ -107,6 +131,8 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     municipality: 'Richmond',
     phone: '(604) 448-5366',
     scheduleUrl: 'https://richmondcity.perfectmind.com/23650/Clients/BookMe4?widgetId=15f6af07-39c5-473e-b053-96653f77a406',
+    lat: 49.1362,
+    lng: -123.0786,
     aliases: ['RIC', 'Richmond Ice Center'],
   },
   'minoru': {
@@ -115,6 +141,8 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     municipality: 'Richmond',
     phone: '(604) 238-8465',
     scheduleUrl: 'https://richmondcity.perfectmind.com/23650/Clients/BookMe4?widgetId=15f6af07-39c5-473e-b053-96653f77a406',
+    lat: 49.1633,
+    lng: -123.1417,
     aliases: [],
   },
   // Vancouver (Park Board)
@@ -124,6 +152,8 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     municipality: 'Vancouver',
     phone: '(604) 718-5800',
     scheduleUrl: 'https://anc.ca.apm.activecommunities.com/vancouver/calendars?defaultCalendarId=3',
+    lat: 49.2755,
+    lng: -123.0714,
     aliases: [],
   },
   'hillcrest': {
@@ -132,6 +162,8 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     municipality: 'Vancouver',
     phone: '(604) 257-8680',
     scheduleUrl: 'https://anc.ca.apm.activecommunities.com/vancouver/calendars?defaultCalendarId=3',
+    lat: 49.2443,
+    lng: -123.1095,
     aliases: [],
   },
   'kitsilano': {
@@ -140,6 +172,8 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     municipality: 'Vancouver',
     phone: '(604) 257-6976',
     scheduleUrl: 'https://anc.ca.apm.activecommunities.com/vancouver/calendars?defaultCalendarId=3',
+    lat: 49.2618,
+    lng: -123.1611,
     aliases: [],
   },
   'trout-lake': {
@@ -148,6 +182,8 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     municipality: 'Vancouver',
     phone: '(604) 257-6955',
     scheduleUrl: 'https://anc.ca.apm.activecommunities.com/vancouver/calendars?defaultCalendarId=3',
+    lat: 49.2547,
+    lng: -123.0645,
     aliases: [],
   },
   'sunset': {
@@ -156,6 +192,8 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     municipality: 'Vancouver',
     phone: '(604) 718-6505',
     scheduleUrl: 'https://anc.ca.apm.activecommunities.com/vancouver/calendars?defaultCalendarId=3',
+    lat: 49.2246,
+    lng: -123.0975,
     aliases: [],
   },
   'killarney': {
@@ -164,6 +202,8 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     municipality: 'Vancouver',
     phone: '(604) 718-8280',
     scheduleUrl: 'https://anc.ca.apm.activecommunities.com/vancouver/calendars?defaultCalendarId=3',
+    lat: 49.2253,
+    lng: -123.0401,
     aliases: [],
   },
   // West Vancouver & New Westminster
@@ -173,6 +213,8 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     municipality: 'West Vancouver',
     phone: '(604) 925-7270',
     scheduleUrl: 'https://westvancouver.ca/skating',
+    lat: 49.3364,
+    lng: -123.1706,
     aliases: [],
   },
   'moody-park': {
@@ -181,6 +223,8 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     municipality: 'New Westminster',
     phone: '(604) 525-5301',
     scheduleUrl: 'https://www.newwestcity.ca/skating',
+    lat: 49.2132,
+    lng: -122.9317,
     aliases: [],
   },
   // Langley (Township of Langley)
@@ -190,6 +234,8 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     municipality: 'Langley',
     phone: '(604) 534-3266',
     scheduleUrl: 'https://www.tol.ca/en/recreation-culture/skating.aspx',
+    lat: 49.0789,
+    lng: -122.6517,
     aliases: ['GPRC', 'George Preston Arena'],
   },
   'aldergrove-cucc': {
@@ -198,6 +244,8 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     municipality: 'Langley',
     phone: '(604) 857-4299',
     scheduleUrl: 'https://www.tol.ca/en/recreation-culture/skating.aspx',
+    lat: 49.0579,
+    lng: -122.4749,
     aliases: [],
   },
   // Surrey
@@ -207,6 +255,8 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     municipality: 'Surrey',
     phone: '(604) 502-6300',
     scheduleUrl: 'https://cityofsurrey.perfectmind.com/23615/Clients/BookMe4BookingPages/Classes?calendarId=5b599b6d-d54f-43c1-b86a-e962d9bf107b&widgetId=b4059e75-9755-401f-a7b5-d7c75361420d&embed=False',
+    lat: 49.2016,
+    lng: -122.8719,
     aliases: ['North Surrey Sport & Ice Complex', 'North Surrey Arena'],
   },
   'surrey-sport-leisure': {
@@ -215,6 +265,8 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     municipality: 'Surrey',
     phone: '(604) 501-5950',
     scheduleUrl: 'https://cityofsurrey.perfectmind.com/23615/Clients/BookMe4BookingPages/Classes?calendarId=5b599b6d-d54f-43c1-b86a-e962d9bf107b&widgetId=b4059e75-9755-401f-a7b5-d7c75361420d&embed=False',
+    lat: 49.1601,
+    lng: -122.7645,
     aliases: [],
   },
   'cloverdale-ice': {
@@ -223,6 +275,8 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     municipality: 'Surrey',
     phone: '(604) 598-7960',
     scheduleUrl: 'https://cityofsurrey.perfectmind.com/23615/Clients/BookMe4BookingPages/Classes?calendarId=5b599b6d-d54f-43c1-b86a-e962d9bf107b&widgetId=b4059e75-9755-401f-a7b5-d7c75361420d&embed=False',
+    lat: 49.1177,
+    lng: -122.7302,
     aliases: [],
   },
   'south-surrey': {
@@ -231,6 +285,8 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     municipality: 'Surrey',
     phone: '(604) 502-6201',
     scheduleUrl: 'https://cityofsurrey.perfectmind.com/23615/Clients/BookMe4BookingPages/Classes?calendarId=5b599b6d-d54f-43c1-b86a-e962d9bf107b&widgetId=b4059e75-9755-401f-a7b5-d7c75361420d&embed=False',
+    lat: 49.0416,
+    lng: -122.8122,
     aliases: [],
   },
   'newton-arena': {
@@ -239,6 +295,8 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     municipality: 'Surrey',
     phone: '(604) 501-5544',
     scheduleUrl: 'https://cityofsurrey.perfectmind.com/23615/Clients/BookMe4BookingPages/Classes?calendarId=5b599b6d-d54f-43c1-b86a-e962d9bf107b&widgetId=b4059e75-9755-401f-a7b5-d7c75361420d&embed=False',
+    lat: 49.1321,
+    lng: -122.8447,
     aliases: [],
   },
   // Planet Ice
@@ -248,6 +306,8 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     municipality: 'Coquitlam',
     phone: '(604) 941-9911',
     scheduleUrl: 'https://apps.daysmartrecreation.com/dash/x/#/online/planetice/programs?facility_ids=3',
+    lat: 49.2304,
+    lng: -122.8281,
     aliases: [],
   },
   'planet-ice-delta': {
@@ -256,6 +316,8 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     municipality: 'Delta',
     phone: '(604) 930-8727',
     scheduleUrl: 'https://apps.daysmartrecreation.com/dash/x/#/online/planetice/programs?facility_ids=5',
+    lat: 49.1491,
+    lng: -122.938,
     aliases: [],
   },
   'planet-ice-maple-ridge': {
@@ -264,6 +326,8 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     municipality: 'Maple Ridge',
     phone: '(604) 467-2883',
     scheduleUrl: 'https://apps.daysmartrecreation.com/dash/x/#/online/planetice/programs?facility_ids=4',
+    lat: 49.1938,
+    lng: -122.5659,
     aliases: [],
   },
 };
@@ -323,4 +387,49 @@ export const FACILITY_SHEETS: Record<string, number> = {
 export function getFacilitySheets(slug?: string | null): number | undefined {
   if (!slug) return undefined;
   return FACILITY_SHEETS[slug];
+}
+
+const EARTH_RADIUS_KM = 6371;
+
+function toRadians(deg: number): number {
+  return (deg * Math.PI) / 180;
+}
+
+/** Compute Haversine distance in kilometers between two lat/lng coordinates. */
+export function haversineDistanceKm(
+  lat1: number,
+  lng1: number,
+  lat2: number,
+  lng2: number,
+): number {
+  const dLat = toRadians(lat2 - lat1);
+  const dLng = toRadians(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRadians(lat1)) *
+      Math.cos(toRadians(lat2)) *
+      Math.sin(dLng / 2) *
+      Math.sin(dLng / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return EARTH_RADIUS_KM * c;
+}
+
+export interface NearbyFacility {
+  facility: FacilityContact;
+  distanceKm: number;
+}
+
+/** Return the `limit` closest tracked arenas to `slug` sorted by Haversine distance. */
+export function getNearbyFacilities(slug: string, limit = 4): NearbyFacility[] {
+  const origin = FACILITY_CONTACTS[slug];
+  if (!origin) return [];
+
+  return Object.values(FACILITY_CONTACTS)
+    .filter((f) => f.slug !== slug)
+    .map((facility) => ({
+      facility,
+      distanceKm: haversineDistanceKm(origin.lat, origin.lng, facility.lat, facility.lng),
+    }))
+    .sort((a, b) => a.distanceKm - b.distanceKm)
+    .slice(0, limit);
 }

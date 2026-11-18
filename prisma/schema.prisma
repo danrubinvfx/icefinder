@@ -99,3 +99,15 @@ model SessionReport {
 
   @@index([facilitySlug, status])
 }
+
+model RinkRequest {
+  id             String   @id @default(cuid())
+  rinkName       String
+  city           String
+  websiteUrl     String?
+  sessionTypes   String[] @default([])
+  requesterEmail String?
+  createdAt      DateTime @default(now())
+
+  @@index([createdAt])
+}
