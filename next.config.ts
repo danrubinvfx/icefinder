@@ -10,7 +10,7 @@ const nextConfig: NextConfig = {
     return [
       {
         source:
-          "/:municipality(burnaby|vancouver|north-shore|new-west|richmond|coquitlam|delta|surrey|maple-ridge)",
+          "/:municipality(burnaby|vancouver|north-shore|new-west|richmond|coquitlam|delta|surrey|langley|maple-ridge)",
         destination: "/city/:municipality",
       },
     ];

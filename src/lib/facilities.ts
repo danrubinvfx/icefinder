@@ -81,7 +81,7 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     scheduleUrl: 'https://cityofdelta.perfectmind.com/24140/Clients/BookMe4BookingPages/Classes?calendarId=c9b7ca71-56dc-43e3-aec7-d976239a5660&widgetId=0da93182-93fb-4314-87bd-a8ba4ee9a4c9&embed=False',
     lat: 49.1554,
     lng: -122.9067,
-    aliases: [],
+    aliases: ['North Delta Rec Centre', 'North Delta Arena'],
   },
   'south-delta': {
     slug: 'south-delta',
@@ -164,7 +164,7 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     scheduleUrl: 'https://anc.ca.apm.activecommunities.com/vancouver/calendars?defaultCalendarId=3',
     lat: 49.2443,
     lng: -123.1095,
-    aliases: [],
+    aliases: ['Hillcrest Centre Rink', 'Hillcrest Arena', 'Hillcrest Rink'],
   },
   'kitsilano': {
     slug: 'kitsilano',
@@ -194,7 +194,7 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     scheduleUrl: 'https://anc.ca.apm.activecommunities.com/vancouver/calendars?defaultCalendarId=3',
     lat: 49.2246,
     lng: -123.0975,
-    aliases: [],
+    aliases: ['Sunset Arena', 'Sunset Ice Rink', 'Sunset Community Centre Rink'],
   },
   'killarney': {
     slug: 'killarney',
@@ -236,7 +236,7 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     scheduleUrl: 'https://www.tol.ca/en/parks-recreation/skating-and-stick-puck-drop-in-schedule.aspx',
     lat: 49.0789,
     lng: -122.6517,
-    aliases: ['GPRC', 'George Preston Arena'],
+    aliases: ['GPRC', 'George Preston Arena', 'George Preston Rink'],
   },
   'aldergrove-cucc': {
     slug: 'aldergrove-cucc',

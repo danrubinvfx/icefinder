@@ -28,9 +28,17 @@ const VALID_MUNICIPALITIES: Record<string, string> = {
 
 interface CityMeta {
   title: string;
+  h1?: string;
   description: string;
   tab: Municipality;
 }
+
+const FACILITY_QUICK_LINK_LABELS: Record<string, string> = {
+  sunset: "Sunset Ice Rink Schedule",
+  hillcrest: "Hillcrest Ice Rink Schedule",
+  "george-preston": "George Preston Skating Schedule",
+  "north-delta": "North Delta Arena Schedule",
+};
 
 const CITY_DETAILS: Record<string, CityMeta> = {
   burnaby: {
@@ -59,6 +67,7 @@ const CITY_DETAILS: Record<string, CityMeta> = {
   },
   richmond: {
     title: "Richmond Drop-In Hockey & Public Skating Schedules | IceFinder",
+    h1: "Richmond Drop-In Hockey & Ice Schedules",
     description:
       "Real-time drop-in hockey, stick & puck, and public skating schedules for Richmond Ice Centre and Minoru Arenas. Live capacity and online registration links.",
     tab: "Richmond",
@@ -256,13 +265,28 @@ export default async function MunicipalityPage({ params, searchParams }: RoutePr
         <p>{description}</p>
         {slug === "richmond" && (
           <p className="text-sm text-muted-foreground mt-1">
-            Looking for adult shinny? Filter directly for{" "}
+            Looking for adult shinny? Browse{" "}
+            <Link href="/drop-in-hockey" className="text-sky-400 underline font-medium">
+              Richmond drop-in hockey sessions
+            </Link>{" "}
+            or filter{" "}
             <Link href="/richmond?category=hockey_dropin" className="text-sky-400 underline font-medium">
               Richmond drop-in hockey
             </Link>
             .
           </p>
         )}
+        <nav aria-label={`${cityName} Quick Rink Links`}>
+          <ul>
+            {municipalFacilities.map((facility) => (
+              <li key={facility.slug}>
+                <Link href={`/rinks/${facility.slug}`}>
+                  {FACILITY_QUICK_LINK_LABELS[facility.slug] ?? `${facility.name} Schedule`}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
         <p>
           Upcoming drop-in hockey, stick &amp; puck, figure skating buy-ons, and public skating
           sessions across {cityName} arenas in the next 48 hours:
@@ -374,7 +398,7 @@ export default async function MunicipalityPage({ params, searchParams }: RoutePr
         initialFeed={feed}
         initialMunicipality={tab}
         initialCategory={sp.category as Category | undefined}
-        seoTitle={title.replace(" | IceFinder", "")}
+        seoTitle={details?.h1 ?? title.replace(" | IceFinder", "")}
         seoDescription={description}
       />
     </>

@@ -237,9 +237,19 @@ export function SessionCard({ s, relUpdated }: { s: SessionDTO; relUpdated: stri
         <div className="flex flex-col gap-3 p-4 pl-5 sm:flex-row sm:items-center sm:gap-5">
           <div className="min-w-0 flex-1 space-y-2">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className={`rounded-md px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide ${style.bg} ${style.text}`}>
-                {CATEGORY_SHORT[s.category]}
-              </span>
+              {s.category === "hockey_dropin" ? (
+                <Link
+                  href="/drop-in-hockey"
+                  title="Metro Vancouver Drop-In Hockey Schedule"
+                  className={`rounded-md px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide hover:underline ${style.bg} ${style.text}`}
+                >
+                  {CATEGORY_SHORT[s.category]}
+                </Link>
+              ) : (
+                <span className={`rounded-md px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide ${style.bg} ${style.text}`}>
+                  {CATEGORY_SHORT[s.category]}
+                </span>
+              )}
               {divisionChips.map((chip) => (
                 <span
                   key={chip}

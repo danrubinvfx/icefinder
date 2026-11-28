@@ -22,6 +22,54 @@ interface RouteProps {
   params: Promise<{ facility: string }>;
 }
 
+const RINK_METADATA_OVERRIDES: Record<string, { title: string; description: string }> = {
+  "bill-copeland": {
+    title: "Bill Copeland Arena Skating Schedule & Drop-In Times | IceFinder",
+    description:
+      "Real-time skating schedule, stick & puck, and drop-in times for Bill Copeland Sports Centre in Burnaby, BC. Check live open spots and register directly.",
+  },
+  sunset: {
+    title: "Sunset Ice Rink Public Skate & Stick and Puck Schedule | IceFinder",
+    description:
+      "Live Sunset Ice Rink skating schedule, public skate times, and stick & puck sessions in Vancouver, BC. Check real-time spots and Park Board registration.",
+  },
+  "george-preston": {
+    title: "George Preston Public Skate & Stick and Puck Schedule | IceFinder",
+    description:
+      "Real-time George Preston Recreation Centre public skate, stick & puck, and drop-in hockey times in Langley, BC. Check live open spots and TOL booking links.",
+  },
+  hillcrest: {
+    title: "Hillcrest Ice Rink Public Skate & Drop-In Schedule | IceFinder",
+    description:
+      "Today's Hillcrest Ice Rink public skate times, stick & puck, and drop-in hockey in Vancouver, BC. View live walk-in sessions and Park Board availability.",
+  },
+  "north-delta": {
+    title: "North Delta Recreation Centre Ice Schedule & Public Skates | IceFinder",
+    description:
+      "Live public skating, stick & puck, and drop-in hockey times at North Delta Recreation Centre in Delta, BC. Updated every 30 minutes with real-time spots.",
+  },
+};
+
+function getRinkMetadata(
+  facilitySlug: string,
+  facility: { name: string; aliases?: string[] },
+  municipality: string
+): { title: string; description: string } {
+  const override = RINK_METADATA_OVERRIDES[facilitySlug];
+  if (override) {
+    return override;
+  }
+
+  const hasMajorAlias = facility.aliases?.includes("8 Rinks");
+  const title = hasMajorAlias
+    ? `${facility.name} (Formerly 8 Rinks) Skating Schedule & Drop-In Times | IceFinder`
+    : `${facility.name} Skating Schedule & Drop-In Times | IceFinder`;
+
+  const description = `Real-time drop-in hockey, stick & puck, figure skating buy-ons, and public skating times at ${facility.name} in ${municipality}, BC. Check live open spots and register directly.`;
+
+  return { title, description };
+}
+
 export async function generateMetadata({ params }: RouteProps): Promise<Metadata> {
   const { facility: facilityParam } = await params;
   const facilitySlug = facilityParam?.toLowerCase();
@@ -32,18 +80,7 @@ export async function generateMetadata({ params }: RouteProps): Promise<Metadata
   const facilitySeed = FACILITIES.find((f) => f.slug === facilitySlug);
   const municipality = facility.municipality ?? facilitySeed?.municipality ?? "Metro Vancouver";
 
-  const hasMajorAlias = facility.aliases?.includes("8 Rinks");
-  let title = hasMajorAlias
-    ? `${facility.name} (Formerly 8 Rinks) Skating Schedule & Drop-In Times | IceFinder`
-    : `${facility.name} Skating Schedule & Drop-In Times | IceFinder`;
-
-  let description = `Real-time drop-in hockey, stick & puck, figure skating buy-ons, and public skating times at ${facility.name} in ${municipality}, BC. Check live open spots and register directly.`;
-
-  if (facilitySlug === "bill-copeland") {
-    title = "Bill Copeland Arena Skating Schedule & Drop-In Times | IceFinder";
-    description =
-      "Real-time skating schedule, stick & puck, and drop-in times for Bill Copeland Sports Centre in Burnaby, BC. Check live open spots and register directly.";
-  }
+  const { title, description } = getRinkMetadata(facilitySlug, facility, municipality);
 
   const canonical = `https://www.icefinder.ca/rinks/${facilitySlug}`;
 
@@ -116,17 +153,7 @@ export default async function RinkPage({ params }: RouteProps) {
     };
   });
 
-  const hasMajorAlias = contact.aliases?.includes("8 Rinks");
-  let title = hasMajorAlias
-    ? `${contact.name} (Formerly 8 Rinks) Skating Schedule & Drop-In Times | IceFinder`
-    : `${contact.name} Skating Schedule & Drop-In Times | IceFinder`;
-  let description = `Real-time drop-in hockey, stick & puck, figure skating buy-ons, and public skating times at ${contact.name} in ${facilityMunicipality}, BC. Check live open spots and register directly.`;
-
-  if (facilitySlug === "bill-copeland") {
-    title = "Bill Copeland Arena Skating Schedule & Drop-In Times | IceFinder";
-    description =
-      "Real-time skating schedule, stick & puck, and drop-in times for Bill Copeland Sports Centre in Burnaby, BC. Check live open spots and register directly.";
-  }
+  const { title, description } = getRinkMetadata(facilitySlug, contact, facilityMunicipality);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -228,7 +255,9 @@ export default async function RinkPage({ params }: RouteProps) {
       >
         {(facilitySlug === "richmond-ice-centre" || facilitySlug === "minoru") && (
           <p>
-            <Link href="/richmond">← Richmond Drop-in Hockey &amp; Skating Schedule</Link>
+            <Link href="/richmond" className="text-sm text-sky-400 hover:underline font-medium">
+              ← View all Richmond Drop-In Hockey &amp; Public Skating Schedules
+            </Link>
           </p>
         )}
         <h1>{contact.name}</h1>
@@ -286,7 +315,18 @@ export default async function RinkPage({ params }: RouteProps) {
                       </time>
                     </td>
                     <td>{session.rawTitle}</td>
-                    <td>{categoryLabel}</td>
+                    <td>
+                      {session.category === "hockey_dropin" ? (
+                        <Link
+                          href="/drop-in-hockey"
+                          title="Metro Vancouver Drop-In Hockey Schedule"
+                        >
+                          {categoryLabel}
+                        </Link>
+                      ) : (
+                        categoryLabel
+                      )}
+                    </td>
                     <td>{session.rink ? `${session.facilityName} (${session.rink})` : session.facilityName}</td>
                     <td>
                       {spotsLabel}
