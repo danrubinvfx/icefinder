@@ -32,7 +32,7 @@ import {
   RICHMOND_ICE_CENTRE_CALENDAR_URL,
   RICHMOND_MINORU_CALENDAR_URL,
   SURREY_PERFECTMIND_SKATING_CALENDAR_URL,
-  NVRC_PERFECTMIND_WIDGET_URL,
+  NVRC_DROPIN_SCHEDULES_URL,
   getWestVancouverUrl,
   getNewWestminsterUrl,
   getLangleyUrl,
@@ -175,7 +175,7 @@ async function sanitizeAllDatabaseRows(prismaClient: PrismaClient) {
         : s.facility.municipality === "Surrey"
         ? SURREY_PERFECTMIND_SKATING_CALENDAR_URL
         : s.facility.municipality === "North Vancouver"
-        ? NVRC_PERFECTMIND_WIDGET_URL
+        ? NVRC_DROPIN_SCHEDULES_URL
         : s.facility.municipality === "West Vancouver" || s.facility.slug === "west-vancouver-arena"
         ? getWestVancouverUrl(s.activityId)
         : s.facility.municipality === "New Westminster" || s.facility.slug === "moody-park"
@@ -220,18 +220,18 @@ async function sanitizeAllDatabaseRows(prismaClient: PrismaClient) {
     }
   }
 
-  // Purge any legacy demo/mock data for Langley so the DEMO DATA badge is completely eliminated
-  const purgedMock = await prismaClient.iceSession.updateMany({
+  // Purge any demo/mock rows across all facilities in Supabase
+  const purgedMock = await prismaClient.iceSession.deleteMany({
     where: {
-      facility: { slug: { in: ["george-preston", "aldergrove-cucc"] } },
-      source: { in: ["mock", "schedule"] },
-    },
-    data: {
-      source: "live",
+      OR: [
+        { source: { in: ["mock", "demo"] } },
+        { rawTitle: { contains: "DEMO DATA", mode: "insensitive" } },
+        { notes: { contains: "DEMO DATA", mode: "insensitive" } },
+      ],
     },
   });
   if (purgedMock.count > 0) {
-    console.log(`Purged ${purgedMock.count} legacy demo records for Langley -> verified live PerfectMind.`);
+    console.log(`Purged ${purgedMock.count} demo/mock session row(s) from database.`);
   }
 
   if (updatedCount > 0) {

@@ -21,7 +21,7 @@ import {
   RICHMOND_ICE_CENTRE_CALENDAR_URL,
   RICHMOND_MINORU_CALENDAR_URL,
   SURREY_PERFECTMIND_SKATING_CALENDAR_URL,
-  NVRC_PERFECTMIND_WIDGET_URL,
+  NVRC_DROPIN_SCHEDULES_URL,
 } from "../links";
 import { fetchJson } from "./http";
 import type { IngestLogger, IngestWindow, NormalizedSession } from "./types";
@@ -303,7 +303,7 @@ export async function collectPerfectMind(
         : facility.municipality === "Surrey"
         ? SURREY_PERFECTMIND_SKATING_CALENDAR_URL
         : facility.municipality === "North Vancouver"
-        ? NVRC_PERFECTMIND_WIDGET_URL
+        ? NVRC_DROPIN_SCHEDULES_URL
         : resolveBookingUrl({
             category,
             bookingPlatform: facility.bookingPlatform,

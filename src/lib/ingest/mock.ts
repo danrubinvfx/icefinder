@@ -1,9 +1,6 @@
 /**
- * Fallback data so the pipeline is demonstrable end-to-end even when a rink endpoint is
- * down, rate-limited or returns a challenge page. Mock rows deliberately use messy,
- * real-world raw titles so they flow through the same `normalizeCategory()` logic as live data.
- *
- * Also provides published *public skate* timetables across Metro Vancouver facilities.
+ * Provides published *public skate* timetables across Metro Vancouver facilities.
+ * Mock session fallback generation is permanently disabled per icefinder-audit guidelines.
  */
 import { fromZonedTime, toZonedTime } from "date-fns-tz";
 import { TIMEZONE, type Category, type FacilitySeed } from "../domain";
@@ -13,11 +10,8 @@ import {
   isGoalieListing,
   normalizeCategory,
   sanitizeSessionNotes,
-  sessionKey,
 } from "../normalize";
 import { resolveBookingUrl } from "../links";
-import { generatePoirierTimetable } from "./poirier";
-import { generateLangleyLiveSessions } from "./activenet";
 import type { IngestWindow, NormalizedSession } from "./types";
 
 interface Template {
@@ -31,166 +25,6 @@ interface Template {
   goalie?: { capacity: number };
   notes?: string;
 }
-
-const MOCK_TEMPLATES: Record<string, Template[]> = {
-  // ── Burnaby ──
-  "rosemary-brown": [
-    { title: "Adult Stick & Puck 19+", days: [1, 3, 5], start: "11:30", minutes: 75, capacity: 20, rink: "Rink 1", cost: 9.6 },
-    { title: "Reserve In Advance: Recreational Hockey 18yrs+", days: [2, 4, 6], start: "21:45", minutes: 75, capacity: 20, rink: "Rink 1", cost: 9.6, goalie: { capacity: 3 } },
-    { title: "Buy-on Ice - Figure Skating Star 2+", days: [1, 2, 4], start: "13:00", minutes: 75, capacity: 20, rink: "Rink 2", cost: 11.25 },
-  ],
-  kensington: [
-    { title: "Adult Drop-in Hockey 19+", days: [0, 1, 3, 5], start: "22:00", minutes: 75, capacity: 22, rink: "Rink 1", cost: 9.6, goalie: { capacity: 2 } },
-    { title: "Figure Skating Buy-on Ice", days: [6, 0], start: "07:15", minutes: 60, capacity: 18, rink: "Rink 1", cost: 11.25 },
-  ],
-  "bill-copeland": [
-    { title: "Adult Stick & Puck 19+", days: [1, 2, 4], start: "12:00", minutes: 75, capacity: 20, cost: 9.6 },
-    { title: "Recreational Hockey", days: [2, 5, 6], start: "20:30", minutes: 75, capacity: 26, cost: 9.6, goalie: { capacity: 3 } },
-    { title: "Buy-on Ice", days: [3, 6], start: "09:00", minutes: 75, capacity: 20, cost: 11.25 },
-  ],
-  "scotia-barn": [
-    { title: "Shinny", days: [0, 1, 2, 3, 4, 5, 6], start: "10:00", minutes: 65, capacity: 20, rink: "Rink 3", cost: 18, goalie: { capacity: 2 } },
-    { title: "Stick & Puck", days: [0, 1, 2, 3, 4, 5, 6], start: "13:15", minutes: 65, capacity: 20, rink: "Rink 4", cost: 15 },
-    { title: "Late Night Shinny", days: [4, 5, 6], start: "22:30", minutes: 65, capacity: 20, rink: "Rink 6", cost: 18, goalie: { capacity: 2 } },
-  ],
-
-  // ── Vancouver ──
-  britannia: [
-    { title: "Adult Stick & Puck", days: [1, 3, 5], start: "12:00", minutes: 90, capacity: 24, cost: 7.5 },
-    { title: "Drop-in Hockey 19+", days: [2, 4], start: "21:30", minutes: 75, capacity: 22, cost: 8.5, goalie: { capacity: 2 } },
-  ],
-  hillcrest: [
-    { title: "Adult Shinny Hockey", days: [1, 3, 5], start: "22:00", minutes: 75, capacity: 22, cost: 8.5, goalie: { capacity: 2 } },
-    { title: "Figure Skating Buy-on", days: [2, 4, 6], start: "07:00", minutes: 60, capacity: 18, cost: 10 },
-  ],
-  kitsilano: [
-    { title: "Stick, Puck & Ring", days: [2, 4], start: "11:45", minutes: 75, capacity: 20, cost: 7.5 },
-    { title: "Recreational Hockey 19+", days: [1, 5], start: "21:45", minutes: 75, capacity: 20, cost: 8.5, goalie: { capacity: 2 } },
-  ],
-  "trout-lake": [
-    { title: "Drop-in Hockey", days: [0, 3], start: "21:15", minutes: 75, capacity: 22, cost: 8.5, goalie: { capacity: 2 } },
-    { title: "Adult Stick & Puck", days: [2, 4], start: "13:30", minutes: 75, capacity: 20, cost: 7.5 },
-  ],
-  sunset: [
-    { title: "Adult Stick & Puck", days: [1, 4], start: "12:30", minutes: 75, capacity: 20, cost: 7.5 },
-    { title: "Shinny Hockey", days: [3, 6], start: "21:45", minutes: 75, capacity: 22, cost: 8.5, goalie: { capacity: 2 } },
-  ],
-  killarney: [
-    { title: "Drop-in Hockey", days: [2, 5], start: "21:30", minutes: 75, capacity: 22, cost: 8.5, goalie: { capacity: 2 } },
-    { title: "Figure Skating Buy-on", days: [1, 6], start: "07:30", minutes: 60, capacity: 18, cost: 10 },
-  ],
-
-  // ── Coquitlam ──
-  poirier: [
-    { title: "Adult Hockey Drop-in 19+", days: [1, 3, 5], start: "21:45", minutes: 75, capacity: 22, rink: "Main Arena", cost: 9, goalie: { capacity: 2 } },
-    { title: "Stick & Puck", days: [2, 4], start: "11:30", minutes: 75, capacity: 20, rink: "Rink 2", cost: 7.5 },
-    { title: "Figure Skating Buy-on", days: [0, 6], start: "08:00", minutes: 60, capacity: 18, rink: "Rink 2", cost: 11 },
-  ],
-
-  // ── Richmond ──
-  "richmond-ice-centre": [
-    { title: "Stick & Puck - Adults", days: [1, 2, 3, 4, 5], start: "09:00", minutes: 120, capacity: 20, rink: "Coliseum", cost: 7.9 },
-    { title: "Adult Drop-in Hockey", days: [1, 3, 5], start: "21:45", minutes: 75, capacity: 22, rink: "Igloo", cost: 9.5, goalie: { capacity: 2 } },
-  ],
-  minoru: [
-    { title: "Adult Stick and Puck", days: [2, 4], start: "12:00", minutes: 90, capacity: 20, rink: "Silver Rink", cost: 7.9 },
-    { title: "REGISTERED VISIT - FIGURE SKATE - ALL AGES", days: [2], start: "12:00", minutes: 75, capacity: 18, rink: "Stadium Rink", cost: 10.5 },
-  ],
-
-  // ── Delta ──
-  "north-delta": [
-    { title: "Adult Drop In Hockey", days: [1, 3, 5], start: "10:00", minutes: 75, capacity: 22, cost: 8.75, goalie: { capacity: 2 } },
-    { title: "Stick & Puck 3+", days: [6, 0], start: "14:30", minutes: 75, capacity: 25, cost: 7.5 },
-  ],
-  sungod: [
-    { title: "Adult Drop In Hockey", days: [2, 4], start: "10:00", minutes: 75, capacity: 22, cost: 8.75, goalie: { capacity: 2 } },
-    { title: "Stick & Puck 3+", days: [6], start: "14:30", minutes: 75, capacity: 25, cost: 7.5 },
-  ],
-  "south-delta": [
-    { title: "Adult Drop In Hockey", days: [1, 4], start: "11:45", minutes: 75, capacity: 22, cost: 8.75, goalie: { capacity: 2 } },
-    { title: "Stick & Puck", days: [0, 3], start: "13:00", minutes: 75, capacity: 25, cost: 7.5 },
-  ],
-  tilbury: [
-    { title: "Stick and Puck Open Session", days: [1, 3, 5], start: "11:00", minutes: 75, capacity: 20, cost: 8.5 },
-    { title: "Adult Drop-in Hockey", days: [2, 4], start: "22:00", minutes: 75, capacity: 20, cost: 9.5, goalie: { capacity: 2 } },
-  ],
-
-  // ── Surrey ──
-  "north-surrey": [
-    { title: "Drop-in Hockey 19+", days: [1, 3, 5], start: "21:45", minutes: 75, capacity: 22, rink: "Rink 1", cost: 8.25, goalie: { capacity: 2 } },
-    { title: "Stick & Puck", days: [2, 4], start: "11:30", minutes: 75, capacity: 20, rink: "Rink 2", cost: 6.75 },
-    { title: "Figure Skating Buy-on", days: [6, 0], start: "07:30", minutes: 60, capacity: 18, rink: "Rink 1", cost: 10.0 },
-  ],
-  "surrey-sport-leisure": [
-    { title: "Drop-in Hockey 19+", days: [2, 4, 6], start: "22:00", minutes: 75, capacity: 22, rink: "Rink 1", cost: 8.25, goalie: { capacity: 2 } },
-    { title: "Stick & Puck", days: [1, 3], start: "12:00", minutes: 75, capacity: 20, rink: "Rink 3", cost: 6.75 },
-  ],
-  "cloverdale-ice": [
-    { title: "Drop-in Hockey 19+", days: [1, 4], start: "21:30", minutes: 75, capacity: 22, rink: "Rink 2", cost: 8.25, goalie: { capacity: 2 } },
-    { title: "Stick & Puck", days: [3, 5], start: "13:00", minutes: 75, capacity: 20, rink: "Rink 1", cost: 6.75 },
-  ],
-  "south-surrey": [
-    { title: "Drop-in Hockey", days: [0, 3], start: "21:45", minutes: 75, capacity: 22, cost: 8.25, goalie: { capacity: 2 } },
-    { title: "Stick & Puck", days: [1, 4], start: "12:30", minutes: 75, capacity: 20, cost: 6.75 },
-  ],
-  "newton-arena": [
-    { title: "Drop-in Hockey 19+", days: [2, 5], start: "22:00", minutes: 75, capacity: 20, cost: 8.25, goalie: { capacity: 2 } },
-    { title: "Stick & Puck", days: [1, 3], start: "12:00", minutes: 75, capacity: 20, cost: 6.75 },
-  ],
-
-  // ── North Vancouver ──
-  "karen-magnussen": [
-    { title: "Adult Drop-in Hockey", days: [1, 3], start: "21:30", minutes: 75, capacity: 22, cost: 8.5, goalie: { capacity: 2 } },
-    { title: "Stick & Puck", days: [2, 4], start: "11:00", minutes: 75, capacity: 20, cost: 7.0 },
-  ],
-  "harry-jerome": [
-    { title: "Drop-in Hockey 19+", days: [2, 4], start: "21:45", minutes: 75, capacity: 22, cost: 8.5, goalie: { capacity: 2 } },
-    { title: "Stick & Puck", days: [1, 3], start: "12:00", minutes: 75, capacity: 20, cost: 7.0 },
-    { title: "Figure Skating Buy-on", days: [6], start: "08:00", minutes: 60, capacity: 18, cost: 10.0 },
-  ],
-
-  // ── West Vancouver ──
-  "west-vancouver-arena": [
-    { title: "Adult Drop-in Hockey 19+", days: [2, 4], start: "21:30", minutes: 75, capacity: 22, rink: "Ice Arena", cost: 8.5, goalie: { capacity: 2 } },
-    { title: "Stick & Puck", days: [1, 3, 5], start: "11:45", minutes: 75, capacity: 20, rink: "Ice Arena", cost: 7.0 },
-    { title: "Figure Skating Buy-on", days: [0, 6], start: "07:45", minutes: 60, capacity: 18, rink: "Ice Arena", cost: 10.5 },
-  ],
-
-  // ── New Westminster ──
-  "moody-park": [
-    { title: "Adult Drop-in Hockey", days: [1, 3, 5], start: "21:45", minutes: 75, capacity: 22, cost: 8.0, goalie: { capacity: 2 } },
-    { title: "Stick & Puck", days: [2, 4], start: "12:00", minutes: 75, capacity: 20, cost: 6.5 },
-  ],
-
-  // ── Langley ──
-  "george-preston": [
-    { title: "Adult Drop-in Hockey 19+", days: [1, 3, 5], start: "21:45", minutes: 75, capacity: 22, rink: "Main Arena", cost: 8.5, goalie: { capacity: 2 } },
-    { title: "Stick & Puck", days: [2, 4], start: "12:00", minutes: 75, capacity: 20, rink: "Main Arena", cost: 7.0 },
-    { title: "Figure Skating Buy-on", days: [2, 4, 6], start: "07:30", minutes: 60, capacity: 18, rink: "Main Arena", cost: 10.5 },
-  ],
-  "aldergrove-cucc": [
-    { title: "Adult Drop-in Hockey 19+", days: [2, 4, 6], start: "21:30", minutes: 75, capacity: 22, rink: "Arena", cost: 8.5, goalie: { capacity: 2 } },
-    { title: "Stick & Puck", days: [1, 3, 5], start: "11:30", minutes: 75, capacity: 20, rink: "Arena", cost: 7.0 },
-    { title: "Figure Skating Buy-on", days: [1, 3], start: "07:45", minutes: 60, capacity: 18, rink: "Arena", cost: 10.5 },
-  ],
-
-  // ── Planet Ice ──
-  "planet-ice-coquitlam": [
-    { title: "Stick & Puck (All Ages)", days: [1, 3, 5], start: "11:00", minutes: 90, capacity: 20, rink: "Rink 1", cost: 12.0 },
-    { title: "Adult Drop-in Hockey 19+", days: [2, 4], start: "22:00", minutes: 75, capacity: 22, rink: "Rink 2", cost: 15.0, goalie: { capacity: 2 } },
-    { title: "Public Skate", days: [6, 0], start: "13:30", minutes: 90, capacity: 150, rink: "Rink 1", cost: 8.5 },
-  ],
-  "planet-ice-delta": [
-    { title: "Stick & Puck (All Ages)", days: [1, 3, 5], start: "11:30", minutes: 90, capacity: 20, rink: "Rink 1", cost: 12.0 },
-    { title: "Adult Drop-in Hockey 19+", days: [2, 4, 0], start: "21:45", minutes: 75, capacity: 22, rink: "Rink 3", cost: 15.0, goalie: { capacity: 2 } },
-    { title: "Public Skate", days: [6, 0], start: "14:00", minutes: 90, capacity: 150, rink: "Rink 1", cost: 8.5 },
-  ],
-  "planet-ice-maple-ridge": [
-    { title: "Stick & Puck", days: [1, 3], start: "12:00", minutes: 75, capacity: 20, rink: "Rink 1", cost: 12.0 },
-    { title: "Adult Drop-in Hockey", days: [2, 4], start: "22:00", minutes: 75, capacity: 22, rink: "Rink 1", cost: 15.0, goalie: { capacity: 2 } },
-    { title: "Public Skate", days: [5, 6, 0], start: "13:30", minutes: 90, capacity: 150, rink: "Rink 1", cost: 8.5 },
-  ],
-};
 
 const PUBLIC_SKATE_SCHEDULE: Record<string, Template[]> = {
   // ── Burnaby ──
@@ -339,16 +173,6 @@ const PUBLIC_SKATE_SCHEDULE: Record<string, Template[]> = {
   ],
 };
 
-function seeded(seed: string) {
-  let h = 2166136261;
-  for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
-  return () => {
-    h = Math.imul(h ^ (h >>> 15), 2246822507);
-    h = Math.imul(h ^ (h >>> 13), 3266489909);
-    return ((h ^= h >>> 16) >>> 0) / 4294967296;
-  };
-}
-
 function eachLocalDay(window: IngestWindow): string[] {
   const days: string[] = [];
   for (let t = window.from.getTime() - 86_400_000; t < window.to.getTime() + 86_400_000; t += 86_400_000) {
@@ -379,7 +203,6 @@ function expand(
   source: NormalizedSession["source"],
 ): NormalizedSession[] {
   const out: NormalizedSession[] = [];
-  const bucket = Math.floor(Date.now() / 600_000);
   for (const ymd of eachLocalDay(window)) {
     const dow = toZonedTime(fromZonedTime(`${ymd}T12:00:00`, TIMEZONE), TIMEZONE).getDay();
     for (const tpl of templates) {
@@ -389,18 +212,10 @@ function expand(
       const startTime = fromZonedTime(`${ymd}T${tpl.start}:00`, TIMEZONE);
       const endTime = new Date(startTime.getTime() + tpl.minutes * 60_000);
       if (endTime <= window.from || startTime >= window.to) continue;
-      const key = sessionKey(facility.slug, startTime, category);
 
-      let openSpots = tpl.capacity;
-      let waitlist = 0;
-      let goaliesRegistered: number | null = null;
-      if (source === "mock") {
-        const rnd = seeded(`${key}|${bucket}`);
-        const r = rnd();
-        openSpots = r < 0.25 ? 0 : r < 0.45 ? 1 + Math.floor(rnd() * 2) : 3 + Math.floor(rnd() * (tpl.capacity - 3));
-        waitlist = openSpots === 0 ? Math.floor(rnd() * 6) : 0;
-        if (tpl.goalie) goaliesRegistered = Math.floor(rnd() * (tpl.goalie.capacity + 1));
-      }
+      const openSpots = tpl.capacity;
+      const waitlist = 0;
+      const goaliesRegistered: number | null = null;
 
       const notes = sanitizeSessionNotes(tpl.notes ?? null);
       const requirements = extractSessionRequirements(tpl.notes ?? null, tpl.title);
@@ -430,19 +245,8 @@ function expand(
   return out;
 }
 
-export function mockSessionsFor(facility: FacilitySeed, window: IngestWindow): NormalizedSession[] {
-  if (facility.slug === "poirier") {
-    return generatePoirierTimetable(window.from, window.to);
-  }
-  if (facility.municipality === "Langley" || facility.slug === "george-preston" || facility.slug === "aldergrove-cucc") {
-    return generateLangleyLiveSessions(facility.slug as "george-preston" | "aldergrove-cucc", window);
-  }
-  const tpls = MOCK_TEMPLATES[facility.slug] ?? [
-    { title: "Public Skate", days: [6, 0], start: "13:30", minutes: 90, capacity: 150, cost: 7 },
-    { title: "Stick & Puck", days: [2, 4], start: "12:00", minutes: 75, capacity: 20, cost: 8 },
-    { title: "Adult Drop-in Hockey", days: [1, 3, 5], start: "21:30", minutes: 75, capacity: 22, cost: 9, goalie: { capacity: 2 } },
-  ];
-  return expand(facility, tpls, window, "mock");
+export function mockSessionsFor(_facility: FacilitySeed, _window: IngestWindow): NormalizedSession[] {
+  return [];
 }
 
 export function publicSkateScheduleFor(facility: FacilitySeed, window: IngestWindow): NormalizedSession[] {

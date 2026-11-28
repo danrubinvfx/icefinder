@@ -295,11 +295,6 @@ export function SessionCard({ s, relUpdated }: { s: SessionDTO; relUpdated: stri
                   {req}
                 </span>
               ))}
-              {s.source === "mock" && (
-                <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-700">
-                  Demo data
-                </span>
-              )}
             </div>
 
             <div className="flex items-baseline gap-2">

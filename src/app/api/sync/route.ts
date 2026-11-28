@@ -26,7 +26,7 @@ async function handle(req: NextRequest) {
   }
 
   const modeParam = req.nextUrl.searchParams.get("mode");
-  const mode = modeParam === "mock" || modeParam === "live" ? modeParam : "auto";
+  const mode = modeParam === "live" ? "live" : "auto";
 
   try {
     const report = await runIngestion(prisma, { mode, days: 8 });

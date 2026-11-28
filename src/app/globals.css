@@ -35,3 +35,8 @@ body {
 .live-dot {
   animation: pulse-dot 2s ease-in-out infinite;
 }
+
+/* Dark-mode styling for keyless OpenStreetMap tiles without inverting markers or popups */
+.leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+}

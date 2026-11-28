@@ -53,11 +53,11 @@ function createPinIcon(pin: MapPinData, isSelected: boolean): L.DivIcon {
   return L.divIcon({
     className: "icefinder-map-pin",
     html: `
-      <div class="group relative flex flex-col items-center -translate-x-1/2 -translate-y-1/2 cursor-pointer" title="${escapeHtml(facility.name)}">
-        <div class="flex items-center justify-center rounded-full border-2 px-2.5 py-1 text-xs font-extrabold tabular-nums transition-transform ${bgClass} ${ringClass}">
+      <div class="group relative flex flex-col items-center -translate-x-1/2 -translate-y-1/2 cursor-pointer hover:z-50" title="${escapeHtml(facility.name)}">
+        <div class="flex items-center justify-center rounded-full border-2 px-2 py-0.5 text-[11px] font-extrabold leading-tight tabular-nums transition-transform ${bgClass} ${ringClass}">
           <span>${label}</span>${dotHtml}
         </div>
-        <div class="mt-0.5 whitespace-nowrap rounded bg-slate-950/85 px-1.5 py-0.5 text-[10px] font-semibold text-slate-100 shadow-sm backdrop-blur-xs border border-slate-700/70">
+        <div class="mt-0.5 whitespace-nowrap rounded bg-slate-950/90 px-1 py-px text-[9px] font-semibold leading-tight text-slate-100 shadow-sm backdrop-blur-xs border border-slate-700/70">
           ${escapeHtml(facility.name.replace(/\s*(Recreation Centre|Community Centre|Sport & Leisure Complex|Sports Centre|Community Recreation Centre)\s*/gi, "").trim() || facility.name)}
         </div>
       </div>
@@ -84,16 +84,16 @@ export default function RinkLeafletMap({
 
     const map = L.map(containerRef.current, {
       center: [49.205, -122.91],
-      zoom: 11,
+      zoom: 11.5,
+      zoomSnap: 0.5,
       zoomControl: false,
     });
 
     L.control.zoom({ position: "bottomright" }).addTo(map);
 
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
-      subdomains: "abcd",
+        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       maxZoom: 19,
     }).addTo(map);
 

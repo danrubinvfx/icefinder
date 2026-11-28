@@ -2,7 +2,7 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 import { prisma } from "./db";
 import { FACILITIES, FACILITY_SHORT_NAME, type Category } from "./domain";
-import { mockSessionsFor, publicSkateScheduleFor } from "./ingest/mock";
+import { publicSkateScheduleFor } from "./ingest/mock";
 import { sessionKey } from "./normalize";
 import { resolveBookingUrl } from "./links";
 
@@ -68,12 +68,8 @@ export function getFallbackFeed(now = Date.now()): FeedPayload {
   const facilityLookup = new Map(FACILITIES.map((f) => [f.slug, f]));
 
   for (const facility of FACILITIES) {
-    const mock = mockSessionsFor(facility, window);
     const schedule = publicSkateScheduleFor(facility, window);
-
-    // Combine mock drop-ins with published public skate timetable
-    const combined = [...mock, ...schedule];
-    for (const s of combined) {
+    for (const s of schedule) {
       if (s.endTime.getTime() <= now) continue;
       const fac = facilityLookup.get(s.facilitySlug) ?? facility;
       sessions.push({
@@ -159,7 +155,15 @@ const getCachedDbFeed = unstable_cache(
     const now = Date.now();
     const [rows, facilities, lastRun] = await Promise.all([
       prisma.iceSession.findMany({
-        where: { endTime: { gte: new Date(now) }, startTime: { lt: new Date(now + 15 * 86_400_000) } },
+        where: {
+          endTime: { gte: new Date(now) },
+          startTime: { lt: new Date(now + 15 * 86_400_000) },
+          source: { notIn: ["mock", "demo"] },
+          NOT: [
+            { rawTitle: { contains: "DEMO DATA", mode: "insensitive" } },
+            { notes: { contains: "DEMO DATA", mode: "insensitive" } },
+          ],
+        },
         select: {
           id: true,
           rawTitle: true,

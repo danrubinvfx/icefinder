@@ -20,7 +20,7 @@ function authorized(req: NextRequest) {
 async function handle(req: NextRequest) {
   if (!authorized(req)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const modeParam = req.nextUrl.searchParams.get("mode");
-  const mode = modeParam === "mock" || modeParam === "live" ? modeParam : "auto";
+  const mode = modeParam === "live" ? "live" : "auto";
   try {
     const report = await runIngestion(prisma, { mode, days: 8 });
     if (report.transitionedSessions && report.transitionedSessions.length > 0) {

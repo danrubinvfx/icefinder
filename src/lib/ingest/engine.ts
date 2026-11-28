@@ -17,7 +17,7 @@ import { collectVancouver, resetVancouverCache } from "./vancouver";
 import { collectPerfectMind, resetPerfectMindCache } from "./perfectmind";
 import { collectCanlan } from "./canlan";
 import { collectPlanetIce } from "./planetice";
-import { mockSessionsFor, publicSkateScheduleFor } from "./mock";
+import { publicSkateScheduleFor } from "./mock";
 import { fetchPoirierSessions, poirierSessionKey } from "./poirier";
 import type { IngestLogger, IngestWindow, NormalizedSession } from "./types";
 import { sessionKey } from "../normalize";
@@ -252,30 +252,9 @@ export async function runActiveNetIngest(
       log.info(`[ActiveNet] ▶ ${facility.name} (${facility.municipality}) [${facility.bookingPlatform}]`);
 
       try {
-        let primary: NormalizedSession[] = [];
-        if (mode === "mock") {
-          primary = mockSessionsFor(facility, window);
-          facResult.status = "mock";
-        } else {
-          try {
-            primary = await collectorFor(facility)(facility, window, log);
-            if (primary.length === 0 && mode === "auto") {
-              log.warn(`  [ActiveNet] ! live returned 0 sessions for ${facility.slug} → supplementing with fallback schedule`);
-              primary = mockSessionsFor(facility, window);
-              facResult.status = "fallback";
-            } else {
-              facResult.status = "live";
-              log.info(`  [ActiveNet] ✓ live: ${primary.length} normalized sessions`);
-            }
-          } catch (err) {
-            const msg = (err as Error).message;
-            facResult.error = msg;
-            if (mode === "live") throw err;
-            log.warn(`  [ActiveNet] ✗ live collection failed (${msg}) → using mock fallback`);
-            primary = mockSessionsFor(facility, window);
-            facResult.status = "fallback";
-          }
-        }
+        const primary = await collectorFor(facility)(facility, window, log);
+        facResult.status = "live";
+        log.info(`  [ActiveNet] ✓ live: ${primary.length} normalized sessions`);
 
         const sessions = mergeByKey(primary, publicSkateScheduleFor(facility, window));
         facResult.collected = sessions.length;
@@ -341,30 +320,9 @@ export async function runPerfectMindIngest(
       log.info(`[PerfectMind] ▶ ${facility.name} (${facility.municipality}) [${facility.bookingPlatform}]`);
 
       try {
-        let primary: NormalizedSession[] = [];
-        if (mode === "mock") {
-          primary = mockSessionsFor(facility, window);
-          facResult.status = "mock";
-        } else {
-          try {
-            primary = await collectorFor(facility)(facility, window, log);
-            if (primary.length === 0 && mode === "auto") {
-              log.warn(`  [PerfectMind] ! live returned 0 sessions for ${facility.slug} → supplementing with fallback schedule`);
-              primary = mockSessionsFor(facility, window);
-              facResult.status = "fallback";
-            } else {
-              facResult.status = "live";
-              log.info(`  [PerfectMind] ✓ live: ${primary.length} normalized sessions`);
-            }
-          } catch (err) {
-            const msg = (err as Error).message;
-            facResult.error = msg;
-            if (mode === "live") throw err;
-            log.warn(`  [PerfectMind] ✗ live collection failed (${msg}) → using mock fallback`);
-            primary = mockSessionsFor(facility, window);
-            facResult.status = "fallback";
-          }
-        }
+        const primary = await collectorFor(facility)(facility, window, log);
+        facResult.status = "live";
+        log.info(`  [PerfectMind] ✓ live: ${primary.length} normalized sessions`);
 
         const sessions = mergeByKey(primary, publicSkateScheduleFor(facility, window));
         facResult.collected = sessions.length;
@@ -428,30 +386,9 @@ export async function runDaySmartIngest(
       log.info(`[DaySmart] ▶ ${facility.name} (${facility.municipality}) [${facility.bookingPlatform}]`);
 
       try {
-        let primary: NormalizedSession[] = [];
-        if (mode === "mock") {
-          primary = mockSessionsFor(facility, window);
-          facResult.status = "mock";
-        } else {
-          try {
-            primary = await collectorFor(facility)(facility, window, log);
-            if (primary.length === 0 && mode === "auto") {
-              log.warn(`  [DaySmart] ! live returned 0 sessions for ${facility.slug} → supplementing with fallback schedule`);
-              primary = mockSessionsFor(facility, window);
-              facResult.status = "fallback";
-            } else {
-              facResult.status = "live";
-              log.info(`  [DaySmart] ✓ live: ${primary.length} normalized sessions`);
-            }
-          } catch (err) {
-            const msg = (err as Error).message;
-            facResult.error = msg;
-            if (mode === "live") throw err;
-            log.warn(`  [DaySmart] ✗ live collection failed (${msg}) → using mock fallback`);
-            primary = mockSessionsFor(facility, window);
-            facResult.status = "fallback";
-          }
-        }
+        const primary = await collectorFor(facility)(facility, window, log);
+        facResult.status = "live";
+        log.info(`  [DaySmart] ✓ live: ${primary.length} normalized sessions`);
 
         const sessions = mergeByKey(primary, publicSkateScheduleFor(facility, window));
         facResult.collected = sessions.length;
@@ -493,10 +430,17 @@ export async function runIngestion(prisma: PrismaClient, opts: IngestOptions): P
     `IceFinder ingest • mode=${opts.mode} • window ${window.from.toISOString()} → ${window.to.toISOString()}`,
   );
 
-  // Clean up any legacy pipe-delimited composite keys before upserting deterministic underscore keys
+  // Clean up any legacy pipe-delimited composite keys and any demo/mock rows before upserting
   try {
     await prisma.iceSession.deleteMany({
-      where: { id: { contains: "|" } },
+      where: {
+        OR: [
+          { id: { contains: "|" } },
+          { source: { in: ["mock", "demo"] } },
+          { rawTitle: { contains: "DEMO DATA", mode: "insensitive" } },
+          { notes: { contains: "DEMO DATA", mode: "insensitive" } },
+        ],
+      },
     });
   } catch (cleanupErr) {
     tee.warn(`Legacy key cleanup warning: ${(cleanupErr as Error).message}`);
