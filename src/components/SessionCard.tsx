@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ExternalLink,
@@ -14,13 +14,15 @@ import {
   AlertCircle,
   Bell,
   Flag,
+  Share,
 } from "lucide-react";
 import { CATEGORY_SHORT, isSpecialSession, type Category } from "@/lib/domain";
 import { extractSessionRequirements, sanitizeSessionNotes } from "@/lib/normalize";
 import { formatTimeRange } from "@/lib/time";
 import { resolveBookingUrl } from "@/lib/links";
 import type { SessionDTO } from "@/lib/queries";
-import { trackOutboundBooking } from "@/lib/analytics";
+import { trackOutboundBooking, trackSessionShare } from "@/lib/analytics";
+import { shareSession } from "@/lib/share";
 import { SessionDetailsModal } from "./SessionDetailsModal";
 import { SpotAlertModal } from "./SpotAlertModal";
 import { ReportIssueModal } from "./ReportIssueModal";
@@ -125,6 +127,35 @@ export function SessionCard({ s, relUpdated }: { s: SessionDTO; relUpdated: stri
   const [modalOpen, setModalOpen] = useState(false);
   const [alertModalOpen, setAlertModalOpen] = useState(false);
   const [reportModalOpen, setReportModalOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  async function handleShare(e: React.MouseEvent<HTMLButtonElement>) {
+    e.stopPropagation();
+    const result = await shareSession(s);
+    if (result === "shared") {
+      trackSessionShare({
+        facilitySlug: s.facilitySlug,
+        category: s.category,
+        method: "native",
+      });
+    } else if (result === "copied") {
+      trackSessionShare({
+        facilitySlug: s.facilitySlug,
+        category: s.category,
+        method: "clipboard",
+      });
+      setCopied(true);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
+    }
+  }
   const style = CATEGORY_STYLE[s.category];
   const isSpecial = isSpecialSession(s);
   const isWalkIn =
@@ -430,16 +461,30 @@ export function SessionCard({ s, relUpdated }: { s: SessionDTO; relUpdated: stri
               ? "Published schedule"
               : `Spots updated ${relUpdated}`}
           </p>
-          <button
-            type="button"
-            onClick={() => setReportModalOpen(true)}
-            className="inline-flex min-h-[44px] items-center gap-1 text-xs text-slate-600 hover:text-amber-700 transition cursor-pointer"
-            title="Report an issue with this session"
-            aria-label={`Report an issue with ${s.rawTitle}`}
-          >
-            <Flag className="size-3.5" aria-hidden />
-            <span>Report issue</span>
-          </button>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={handleShare}
+              className={`inline-flex min-h-[44px] items-center gap-1 text-xs transition cursor-pointer ${
+                copied ? "text-emerald-700 font-semibold" : "text-slate-600 hover:text-ice-700"
+              }`}
+              title="Share this session"
+              aria-label={copied ? "Session link copied to clipboard" : `Share ${s.rawTitle}`}
+            >
+              <Share className="size-3.5" aria-hidden />
+              <span>{copied ? "✓ Copied" : "Share"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setReportModalOpen(true)}
+              className="inline-flex min-h-[44px] items-center gap-1 text-xs text-slate-600 hover:text-amber-700 transition cursor-pointer"
+              title="Report an issue with this session"
+              aria-label={`Report an issue with ${s.rawTitle}`}
+            >
+              <Flag className="size-3.5" aria-hidden />
+              <span>Report issue</span>
+            </button>
+          </div>
         </div>
       </article>
 

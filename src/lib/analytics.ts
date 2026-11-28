@@ -19,3 +19,19 @@ export function trackOutboundBooking(payload: {
     console.warn("Analytics tracking error:", err);
   }
 }
+
+export function trackSessionShare(payload: {
+  facilitySlug: string;
+  category: string;
+  method: "native" | "clipboard";
+}) {
+  try {
+    track("session_shared", {
+      facility: payload.facilitySlug,
+      category: payload.category,
+      method: payload.method,
+    });
+  } catch (err) {
+    console.warn("Analytics tracking error:", err);
+  }
+}
