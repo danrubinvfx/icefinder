@@ -74,7 +74,26 @@ async function fetchPerfectMindClasses(
       },
       body: JSON.stringify({ calendarId }),
     });
-    const classes = data.classes ?? [];
+    let classes = data.classes ?? [];
+
+    // Some PerfectMind tenants (NVRC, Surrey, Richmond) migrated to BookMe4BookingPagesV2/ClassesV2
+    if (classes.length === 0 && /\/Clients\/BookMe4BookingPages\/Classes/i.test(url)) {
+      const parsed = new URL(url);
+      const widgetId = parsed.searchParams.get("widgetId") ?? "";
+      const v2Url = url.replace(
+        /\/Clients\/BookMe4BookingPages\/Classes.*$/i,
+        "/Clients/BookMe4BookingPagesV2/ClassesV2",
+      );
+      const v2Data = await fetchJson<PerfectMindClassesResponse>(v2Url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ calendarId, widgetId, page: 0, values: [] }),
+      });
+      classes = v2Data.classes ?? [];
+    }
+
     log.info(`  perfectmind: ${label} → ${classes.length} raw activities`);
     return classes;
   } catch (err) {

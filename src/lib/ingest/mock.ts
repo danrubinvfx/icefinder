@@ -245,7 +245,7 @@ function expand(
   return out;
 }
 
-export function mockSessionsFor(_facility: FacilitySeed, _window: IngestWindow): NormalizedSession[] {
+export function mockSessionsFor(): NormalizedSession[] {
   return [];
 }
 

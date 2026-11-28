@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getFeed, getFallbackFeed } from "@/lib/queries";
+import { getFeed, getEmptyFeed } from "@/lib/queries";
 
 export const revalidate = 300;
 
@@ -13,8 +13,8 @@ export async function GET() {
       },
     });
   } catch (err) {
-    console.error("[IceFinder] Error in /api/sessions, using fallback feed:", err);
-    const fallback = getFallbackFeed();
-    return NextResponse.json(fallback, { headers: { "Cache-Control": "no-store" } });
+    console.error("[IceFinder] Error in /api/sessions, returning empty feed:", err);
+    const empty = getEmptyFeed();
+    return NextResponse.json(empty, { headers: { "Cache-Control": "no-store" } });
   }
 }

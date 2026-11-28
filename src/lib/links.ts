@@ -396,12 +396,12 @@ export function getNewWestminsterUrl(activityId?: number | string | null): strin
 export const TOL_FACILITIES = ["george-preston", "aldergrove-cucc"];
 
 export const TOL_PERFECTMIND_WIDGET_URL =
-  "https://tol.perfectmind.com/28448/Clients/BookMe4?widgetId=15f6af07-39c5-473e-b053-96653f77a406";
+  "https://tol.perfectmind.com/23784/Clients/BookMe4?widgetId=451eddfc-7548-4169-9d2b-35bd9ef50af6";
 
 export const TOL_PERFECTMIND_REGISTRATION_URL = TOL_PERFECTMIND_WIDGET_URL;
 
 export const TOL_SKATING_FALLBACK_URL =
-  "https://www.tol.ca/en/recreation-culture/skating.aspx";
+  "https://www.tol.ca/en/parks-recreation/skating-and-stick-puck-drop-in-schedule.aspx";
 
 export const TOL_FACILITY_URLS: Record<string, string> = {
   "george-preston": TOL_PERFECTMIND_REGISTRATION_URL,
@@ -411,9 +411,7 @@ export const TOL_FACILITY_URLS: Record<string, string> = {
 export const LANGLEY_SEARCH_FALLBACK = TOL_PERFECTMIND_REGISTRATION_URL;
 
 export function getTolUrl(category?: Category | string | null): string {
-  if (category === "public_skate") {
-    return TOL_SKATING_FALLBACK_URL;
-  }
+  void category;
   return TOL_PERFECTMIND_REGISTRATION_URL;
 }
 
@@ -615,9 +613,6 @@ export function resolveBookingUrl(opts: {
     (facilitySlug && (facilitySlug === "george-preston" || facilitySlug === "aldergrove-cucc")) ||
     (bookingUrl && (bookingUrl.includes("tol.perfectmind.com") || bookingUrl.includes("tol.ca") || (bookingUrl.includes("/tol/") && bookingUrl.includes("activecommunities.com"))))
   ) {
-    if (category === "public_skate") {
-      return TOL_SKATING_FALLBACK_URL;
-    }
     return TOL_PERFECTMIND_REGISTRATION_URL;
   }
 

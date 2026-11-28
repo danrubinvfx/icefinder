@@ -2,8 +2,6 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 import { prisma } from "./db";
 import { FACILITIES, FACILITY_SHORT_NAME, type Category } from "./domain";
-import { publicSkateScheduleFor } from "./ingest/mock";
-import { sessionKey } from "./normalize";
 import { resolveBookingUrl } from "./links";
 
 export interface SessionDTO {
@@ -54,85 +52,12 @@ export interface FeedPayload {
 }
 
 /**
- * Generate fallback data when database is unavailable (e.g. read-only serverless environment
- * on Vercel without persistent SQLite storage, or unseeded DB on cold start).
- * Guarantees the site renders all Metro Vancouver facilities with full schedule rosters.
+ * Empty feed returned when database is unavailable or unseeded.
+ * Never injects mock or demo fallback cards.
  */
-export function getFallbackFeed(now = Date.now()): FeedPayload {
-  const window = {
-    from: new Date(now - 3 * 3_600_000),
-    to: new Date(now + 14 * 86_400_000),
-  };
-
-  const sessions: SessionDTO[] = [];
-  const facilityLookup = new Map(FACILITIES.map((f) => [f.slug, f]));
-
-  for (const facility of FACILITIES) {
-    const schedule = publicSkateScheduleFor(facility, window);
-    for (const s of schedule) {
-      if (s.endTime.getTime() <= now) continue;
-      const fac = facilityLookup.get(s.facilitySlug) ?? facility;
-      sessions.push({
-        id: sessionKey(s.facilitySlug, s.startTime, s.category),
-        facilitySlug: s.facilitySlug,
-        facilityName: fac.name,
-        facilityShort: fac.shortName,
-        municipality: fac.municipality,
-        bookingPlatform: fac.bookingPlatform,
-        rawTitle: s.rawTitle,
-        category: s.category,
-        rink: s.rink,
-        startTime: s.startTime.toISOString(),
-        endTime: s.endTime.toISOString(),
-        totalSpots: s.totalSpots,
-        openSpots: s.openSpots,
-        waitlistCount: s.waitlistCount,
-        isGoalieFree: s.isGoalieFree,
-        goalieSpots: s.goalieSpots,
-        goaliesRegistered: s.goaliesRegistered,
-        cost: s.cost,
-        bookingUrl: resolveBookingUrl({
-          bookingUrl: s.bookingUrl,
-          category: s.category,
-          bookingPlatform: fac.bookingPlatform,
-          facilitySlug: fac.slug,
-          municipality: fac.municipality,
-          activityId: s.activityId,
-          externalId: s.externalId,
-          source: s.source,
-          rawTitle: s.rawTitle,
-        }),
-        source: s.source,
-        is_walkin:
-          s.is_walkin ??
-          (s.category === "public_skate" ||
-            s.source === "schedule" ||
-            s.source === "special_schedule" ||
-            s.source === "schedule_footer" ||
-            (s.facilitySlug === "poirier" && s.category === "figure_buyon") ||
-            (s.requirements && s.requirements.includes("Lap Skate / Conditioning")) ||
-            /lap\s*skat/i.test(s.rawTitle)),
-        activityId: s.activityId ?? null,
-        externalId: s.externalId ?? null,
-        external_id: s.externalId ?? null,
-        requirements: s.requirements ?? [],
-        notes: s.notes ?? null,
-        updatedAt: new Date(now - 5 * 60_000).toISOString(),
-      });
-    }
-  }
-
-  // Sort chronologically; prioritize figure_buyon when start times match
-  sessions.sort((a, b) => {
-    const diff = new Date(a.startTime).getTime() - new Date(b.startTime).getTime();
-    if (diff !== 0) return diff;
-    const prioA = a.category === "figure_buyon" ? 0 : 1;
-    const prioB = b.category === "figure_buyon" ? 0 : 1;
-    return prioA - prioB;
-  });
-
+export function getEmptyFeed(now = Date.now()): FeedPayload {
   return {
-    sessions,
+    sessions: [],
     facilities: FACILITIES.map((f) => ({
       slug: f.slug,
       name: f.name,
@@ -142,10 +67,7 @@ export function getFallbackFeed(now = Date.now()): FeedPayload {
       lat: f.lat,
       lng: f.lng,
     })),
-    lastSync: {
-      at: new Date(now - 5 * 60_000).toISOString(),
-      status: "ok",
-    },
+    lastSync: null,
     generatedAt: new Date(now).toISOString(),
   };
 }
@@ -299,11 +221,10 @@ export async function getFeed(): Promise<FeedPayload> {
       return cached;
     }
 
-    // Database connected but tables are empty (unseeded) -> fallback to pre-seeded dataset
-    console.warn("[IceFinder] Database tables empty. Falling back to pre-seeded roster.");
-    return getFallbackFeed(now);
+    console.warn("[IceFinder] Database tables empty. Returning empty feed (mock fallback disabled).");
+    return getEmptyFeed(now);
   } catch (error) {
-    console.warn("[IceFinder] Database query failed on serverless worker. Using resilient fallback feed.", (error as Error).message);
-    return getFallbackFeed(now);
+    console.warn("[IceFinder] Database query failed on serverless worker. Returning empty feed.", (error as Error).message);
+    return getEmptyFeed(now);
   }
 }
