@@ -36,6 +36,7 @@ import {
   hasGoalieNeeded,
   isGoalieFree,
   parseDivisionChips,
+  allowsCoaches,
   goalieNeeded,
   goalieFree,
   type DivisionChip,
@@ -46,6 +47,7 @@ export {
   hasGoalieNeeded,
   isGoalieFree,
   parseDivisionChips,
+  allowsCoaches,
   goalieNeeded,
   goalieFree,
   type DivisionChip,
@@ -146,6 +148,20 @@ export function SessionCard({ s, relUpdated }: { s: SessionDTO; relUpdated: stri
     s.requirements && s.requirements.length > 0
       ? s.requirements
       : extractSessionRequirements(cleanNotes, s.rawTitle);
+  const coachPolicy = s.category === "figure_buyon" ? allowsCoaches(s) : null;
+  const coachesFree =
+    coachPolicy === true &&
+    (requirements.includes("Coaches Free") ||
+      /\bcoaches?\s*(?:are\s*)?free\b/i.test(`${s.rawTitle}\n${cleanNotes ?? ""}`));
+  const displayRequirements =
+    coachPolicy !== null
+      ? requirements.filter(
+          (req) =>
+            req !== "Coaches Free" &&
+            req !== "Coaches Allowed" &&
+            req !== "No Coaches Allowed",
+        )
+      : requirements;
   const hasNotesOrReqs = Boolean(cleanNotes) || requirements.length > 0;
 
   const cta =
@@ -223,7 +239,23 @@ export function SessionCard({ s, relUpdated }: { s: SessionDTO; relUpdated: stri
                   <span aria-hidden>✨</span> Unlisted Ice
                 </span>
               )}
-              {requirements.map((req) => (
+              {coachPolicy === true && (
+                <span
+                  aria-label={coachesFree ? "Coaches free" : "Coaches allowed"}
+                  className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-800 ring-1 ring-indigo-200"
+                >
+                  <span aria-hidden>🎓</span> {coachesFree ? "Coaches Free" : "Coaches Allowed"}
+                </span>
+              )}
+              {coachPolicy === false && (
+                <span
+                  aria-label="No coaches allowed"
+                  className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-bold text-rose-800 ring-1 ring-rose-200"
+                >
+                  <span aria-hidden>🚫</span> No Coaches
+                </span>
+              )}
+              {displayRequirements.map((req) => (
                 <span
                   key={req}
                   className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] ${getRequirementBadgeStyle(req)}`}

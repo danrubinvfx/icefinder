@@ -24,6 +24,8 @@ export interface SessionLike {
   cost?: number | null;
   municipality?: string | null;
   facilitySlug?: string | null;
+  requirements?: string[] | null;
+  source?: string | null;
 }
 
 export type DivisionTag =
@@ -244,3 +246,40 @@ export function parseDivisionChips(input: SessionLike | string): DivisionTag[] {
 }
 
 export const extractDivisionTags = parseDivisionChips;
+
+/**
+ * Coaching policy normalization helper for Figure Skating Buy-On sessions.
+ * Inspects `session.notes`, `session.requirements`, `session.title` (and `source`).
+ * - Returns `false` if coaching is explicitly prohibited (e.g. Burnaby municipal drop-in sessions).
+ * - Returns `true` if coaching is explicitly permitted or partner-club operated (e.g. Coquitlam Skate Club / Poirier `special_schedule`).
+ * - Returns `null` when policy metadata is unspecified so unknown sessions are not mislabeled.
+ */
+export function allowsCoaches(session: SessionLike): boolean | null {
+  const title = session.rawTitle || session.raw_title || session.session_title || session.title || "";
+  const notes = session.notes || session.description || "";
+  const reqs = Array.isArray(session.requirements) ? session.requirements.join("\n") : "";
+  const combined = `${title}\n${notes}\n${reqs}`;
+
+  // 1. Explicit prohibition takes precedence
+  if (
+    /\bno\s+coach(?:es)?\b/i.test(combined) ||
+    /\bcoaches?\s+(?:are\s+)?not\s+(?:allowed|permitted)\b/i.test(combined) ||
+    /\bcoaching\s+(?:is\s+)?not\s+(?:allowed|permitted)\b/i.test(combined)
+  ) {
+    return false;
+  }
+
+  // 2. Explicitly permitted or partner-club operated
+  if (
+    session.source === "special_schedule" ||
+    /\bcoaches?\s*(?:are\s*)?free\b/i.test(combined) ||
+    /\bcoaches?\s*(?:are\s*)?allowed\b/i.test(combined) ||
+    /\bcoaches?\s*(?:are\s*)?(?:required\s+to\s+pay|must\s+pay)\b/i.test(combined) ||
+    /\bcoquitlam\s+skate\s+club\b/i.test(combined)
+  ) {
+    return true;
+  }
+
+  // 3. Unspecified
+  return null;
+}

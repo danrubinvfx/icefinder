@@ -2,7 +2,7 @@
  * Zero-dependency sanity test for goalie & division detection logic.
  * Run: npx tsx scripts/test-sessions.ts
  */
-import { hasGoalieNeeded, isGoalieFree, parseDivisionChips } from "../src/lib/sessions";
+import { hasGoalieNeeded, isGoalieFree, parseDivisionChips, allowsCoaches } from "../src/lib/sessions";
 
 let failed = 0;
 function assert(condition: boolean, msg: string) {
@@ -106,6 +106,44 @@ assert(test7.includes("Family / All Ages"), "Extracts 'Family / All Ages'");
 
 const test8 = parseDivisionChips({ category: "figure_buyon", rawTitle: "StarSkate Buy-On Ice" });
 assert(test8.includes("StarSkate / Buy-On"), "Extracts 'StarSkate / Buy-On'");
+
+console.log("\n--- Testing allowsCoaches ---");
+assert(
+  allowsCoaches({ category: "figure_buyon", notes: "Burnaby drop-in figure skating. No coaches allowed." }) === false,
+  "notes with 'No coaches allowed' returns false",
+);
+assert(
+  allowsCoaches({ category: "figure_buyon", requirements: ["No Coaches Allowed"] }) === false,
+  "requirements with 'No Coaches Allowed' returns false",
+);
+assert(
+  allowsCoaches({ category: "figure_buyon", rawTitle: "Figure Skating (No Coach)" }) === false,
+  "title with 'No Coach' returns false",
+);
+assert(
+  allowsCoaches({ category: "figure_buyon", notes: "Coaches are free of charge." }) === true,
+  "notes with 'Coaches are free' returns true",
+);
+assert(
+  allowsCoaches({ category: "figure_buyon", requirements: ["Coaches Free"] }) === true,
+  "requirements with 'Coaches Free' returns true",
+);
+assert(
+  allowsCoaches({ category: "figure_buyon", notes: "Coaches allowed on session." }) === true,
+  "notes with 'Coaches allowed' returns true",
+);
+assert(
+  allowsCoaches({ category: "figure_buyon", notes: "Operated by Coquitlam Skate Club" }) === true,
+  "notes with 'Coquitlam Skate Club' returns true",
+);
+assert(
+  allowsCoaches({ category: "figure_buyon", source: "special_schedule", rawTitle: "Poirier Buy-On" }) === true,
+  "source === 'special_schedule' returns true",
+);
+assert(
+  allowsCoaches({ category: "figure_buyon", rawTitle: "Figure Skating Practice" }) === null,
+  "unspecified policy returns null",
+);
 
 console.log(`\nResult: ${failed ? `${failed} failures` : "All tests passed!"}`);
 process.exit(failed ? 1 : 0);

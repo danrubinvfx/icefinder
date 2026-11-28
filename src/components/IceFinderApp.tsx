@@ -23,7 +23,7 @@ import {
   shortDow,
   weekendDays,
 } from "@/lib/time";
-import { SessionCard, hasGoalieNeeded, isGoalieFree } from "./SessionCard";
+import { SessionCard, hasGoalieNeeded, isGoalieFree, allowsCoaches } from "./SessionCard";
 import { Footer } from "./Footer";
 import { Header } from "./Header";
 import { DateFilterRibbon } from "./DateFilterRibbon";
@@ -152,6 +152,7 @@ export function IceFinderApp({
   const [category, setCategory] = useState<CategoryFilter>(initialCategory ?? "all");
   const [openOnly, setOpenOnly] = useState(false);
   const [goalieOnly, setGoalieOnly] = useState(false);
+  const [coachesOnly, setCoachesOnly] = useState(false);
   const [facility, setFacility] = useState<string>(initialFacility ?? "all");
   const dateInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
@@ -259,6 +260,13 @@ export function IceFinderApp({
     return feed.facilities.filter((f) => matchesMunicipalityFilter(f.municipality, municipality));
   }, [feed.facilities, municipality]);
 
+  // Automatically reset coachesOnly when switching away from figure_buyon
+  useEffect(() => {
+    if (category !== "figure_buyon") {
+      setCoachesOnly(false);
+    }
+  }, [category]);
+
   // If active facility is not in current municipality, reset facility to "all"
   useEffect(() => {
     if (facility !== "all" && !availableFacilities.some((f) => f.slug === facility)) {
@@ -338,9 +346,10 @@ export function IceFinderApp({
   const visible = useMemo(() => {
     return baseFiltered.filter(({ s }) => {
       if (category !== "all" && s.category !== category) return false;
+      if (coachesOnly && category === "figure_buyon" && allowsCoaches(s) !== true) return false;
       return true;
     });
-  }, [baseFiltered, category]);
+  }, [baseFiltered, category, coachesOnly]);
 
   // Group visible sessions by local date (YYYY-MM-DD)
   const groups = useMemo(() => {
@@ -398,6 +407,7 @@ export function IceFinderApp({
     setCategory(initialCategory ?? "all");
     setOpenOnly(false);
     setGoalieOnly(false);
+    setCoachesOnly(false);
     setFacility(initialFacility ?? "all");
   };
 
@@ -504,6 +514,14 @@ export function IceFinderApp({
         {/* Toggles + facility dropdown */}
         <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-3">
           <Toggle checked={openOnly} onChange={setOpenOnly} label="Open Spots Only" />
+          {category === "figure_buyon" && (
+            <Toggle
+              checked={coachesOnly}
+              onChange={setCoachesOnly}
+              label="Coaches Allowed"
+              icon={<span aria-hidden>🎓</span>}
+            />
+          )}
           <Toggle
             checked={goalieOnly}
             onChange={(next) => setGoalieOnly(next)}
