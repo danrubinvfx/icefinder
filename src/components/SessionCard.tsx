@@ -17,6 +17,7 @@ import {
   Share,
 } from "lucide-react";
 import { CATEGORY_SHORT, isSpecialSession, type Category } from "@/lib/domain";
+import { FACILITY_CONTACTS } from "@/lib/facilities";
 import { extractSessionRequirements, sanitizeSessionNotes } from "@/lib/normalize";
 import { formatTimeRange } from "@/lib/time";
 import { resolveBookingUrl } from "@/lib/links";
@@ -27,6 +28,7 @@ import { shareSession } from "@/lib/share";
 import { SessionDetailsModal } from "./SessionDetailsModal";
 import { SpotAlertModal } from "./SpotAlertModal";
 import { ReportIssueModal } from "./ReportIssueModal";
+import { AddToCalendarMenu } from "./AddToCalendarMenu";
 
 const CATEGORY_STYLE: Record<Category, { bar: string; text: string; bg: string }> = {
   figure_buyon: { bar: "bg-pink-500", text: "text-pink-700 ring-1 ring-pink-300/80 font-bold", bg: "bg-pink-50" },
@@ -160,6 +162,7 @@ export function SessionCard({ s, relUpdated }: { s: SessionDTO; relUpdated: stri
     }
   }
   const style = CATEGORY_STYLE[s.category];
+  const isOutdoor = Boolean(FACILITY_CONTACTS[s.facilitySlug]?.isOutdoor);
   const isSpecial = isSpecialSession(s);
   const isWalkIn =
     s.category === "public_skate" ||
@@ -251,6 +254,11 @@ export function SessionCard({ s, relUpdated }: { s: SessionDTO; relUpdated: stri
               ) : (
                 <span className={`rounded-md px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide ${style.bg} ${style.text}`}>
                   {CATEGORY_SHORT[s.category]}
+                </span>
+              )}
+              {isOutdoor && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-sky-50 to-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 ring-1 ring-sky-200/90">
+                  <span aria-hidden>❄️</span> Outdoor · Seasonal
                 </span>
               )}
               {divisionChips.map((chip) => (
@@ -356,8 +364,14 @@ export function SessionCard({ s, relUpdated }: { s: SessionDTO; relUpdated: stri
               </span>
               {s.cost !== null && (
                 <span className="inline-flex items-center gap-0.5">
-                  <DollarSign className="size-3" aria-hidden />
-                  {s.cost.toFixed(2)}
+                  {s.cost === 0 ? (
+                    <span className="font-semibold text-emerald-700">Free</span>
+                  ) : (
+                    <>
+                      <DollarSign className="size-3" aria-hidden />
+                      {s.cost.toFixed(2)}
+                    </>
+                  )}
                 </span>
               )}
               {s.goalieSpots !== null && (
@@ -487,6 +501,7 @@ export function SessionCard({ s, relUpdated }: { s: SessionDTO; relUpdated: stri
               : `Spots updated ${relUpdated}`}
           </p>
           <div className="flex items-center gap-3">
+            <AddToCalendarMenu session={s} variant="compact" />
             <button
               type="button"
               onClick={handleShare}

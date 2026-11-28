@@ -94,7 +94,7 @@ export function municipalityToTab(municipality: string): Municipality {
   return municipality as Municipality;
 }
 
-export type BookingPlatform = "activenet" | "canlan" | "perfectmind" | "daysmart";
+export type BookingPlatform = "activenet" | "canlan" | "perfectmind" | "daysmart" | "outdoor";
 
 export interface FacilitySeed {
   slug: string;
@@ -106,6 +106,7 @@ export interface FacilitySeed {
   lng: number;
   bookingPlatform: BookingPlatform;
   sheets?: number;
+  isOutdoor?: boolean;
   /** Exact `site` or location string returned by ActiveNet (activenet only). */
   activenetSite?: string;
   /** DaySmart facility id (canlan only). */
@@ -472,6 +473,32 @@ export const FACILITIES: FacilitySeed[] = [
     bookingPlatform: "daysmart",
     sheets: 2,
     daysmartFacilityId: 4,
+  },
+
+  // ── Seasonal Outdoor Rinks ──────────────────────────────────────────────
+  {
+    slug: "robson-square",
+    name: "Robson Square Ice Rink",
+    shortName: "Robson Square",
+    municipality: "Vancouver",
+    address: "800 Robson St, Vancouver, BC V6Z 3B7",
+    lat: 49.2827,
+    lng: -123.1207,
+    bookingPlatform: "outdoor",
+    sheets: 1,
+    isOutdoor: true,
+  },
+  {
+    slug: "shipyards-skate-plaza",
+    name: "The Shipyards Skate Plaza",
+    shortName: "Shipyards Skate Plaza",
+    municipality: "North Vancouver",
+    address: "125 Victory Ship Way, North Vancouver, BC V7L 0G1",
+    lat: 49.3106,
+    lng: -123.0815,
+    bookingPlatform: "outdoor",
+    sheets: 1,
+    isOutdoor: true,
   },
 ];
 

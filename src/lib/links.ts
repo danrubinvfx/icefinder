@@ -519,6 +519,14 @@ export function resolveBookingUrl(opts: {
   void source;
   void rawTitle;
 
+  // 0. Seasonal Outdoor Rinks (Robson Square & The Shipyards Skate Plaza)
+  if (
+    bookingPlatform === "outdoor" ||
+    (facilitySlug && FACILITY_CONTACTS[facilitySlug]?.isOutdoor)
+  ) {
+    return (facilitySlug && FACILITY_CONTACTS[facilitySlug]?.scheduleUrl) || bookingUrl || "/";
+  }
+
   // 1. Scotia Barn / Canlan (DaySmart)
   if (
     bookingPlatform === "canlan" ||

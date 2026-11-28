@@ -48,6 +48,16 @@ const RINK_METADATA_OVERRIDES: Record<string, { title: string; description: stri
     description:
       "Live public skating, stick & puck, and drop-in hockey times at North Delta Recreation Centre in Delta, BC. Updated every 30 minutes with real-time spots.",
   },
+  "robson-square": {
+    title: "Robson Square Ice Rink Schedule, Hours & Rentals | IceFinder",
+    description:
+      "Seasonal outdoor public skating hours, holiday schedule, free admission info, and skate rentals at Robson Square Ice Rink in downtown Vancouver, BC.",
+  },
+  "shipyards-skate-plaza": {
+    title: "The Shipyards Skate Plaza Schedule, Hours & Ice Cleaning | IceFinder",
+    description:
+      "Seasonal outdoor public skating hours, ice cleaning closures, free admission info, and skate rentals at The Shipyards Skate Plaza in North Vancouver, BC.",
+  },
 };
 
 function getRinkMetadata(
@@ -360,6 +370,7 @@ export default async function RinkPage({ params }: RouteProps) {
           address: facilityAddress,
           phone: contact.phone,
           sheets,
+          isOutdoor: contact.isOutdoor,
           scheduleUrl: contact.scheduleUrl,
           municipality: facilityMunicipality,
           sharpening: contact.sharpening,

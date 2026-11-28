@@ -25,6 +25,7 @@ import { extractSessionRequirements, sanitizeSessionNotes } from "@/lib/normaliz
 import { formatDayHeading, formatTimeRange } from "@/lib/time";
 import { resolveBookingUrl } from "@/lib/links";
 import type { SessionDTO } from "@/lib/queries";
+import { AddToCalendarMenu } from "./AddToCalendarMenu";
 
 export interface SessionDetailsModalProps {
   session: SessionDTO;
@@ -77,6 +78,7 @@ export function SessionDetailsModal({ session, isOpen, onClose }: SessionDetails
   const full = isReservable && session.source !== "schedule" && session.openSpots <= 0;
 
   const facility = FACILITY_CONTACTS[session.facilitySlug];
+  const isOutdoor = Boolean(facility?.isOutdoor);
   const facilityMeta = FACILITY_BY_SLUG.get(session.facilitySlug);
   const facilityAddress = facilityMeta?.address ?? `${session.facilityName}, ${session.municipality}, BC`;
   const googleMapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
@@ -139,7 +141,9 @@ export function SessionDetailsModal({ session, isOpen, onClose }: SessionDetails
     session.municipality === "Burnaby" ||
     ["rosemary-brown", "kensington", "bill-copeland"].includes(session.facilitySlug);
 
-  const priceDisplay = isBurnaby
+  const priceDisplay = isOutdoor || session.cost === 0
+    ? "Free Admission (Walk-In)"
+    : isBurnaby
     ? session.cost !== null && session.cost !== 6.4
       ? `$${session.cost.toFixed(2)} (Standard: $6.40 / Be Active Pass)`
       : "$6.40 / Be Active Pass"
@@ -295,7 +299,9 @@ export function SessionDetailsModal({ session, isOpen, onClose }: SessionDetails
                       className="flex items-center justify-center gap-2 w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-lg shadow-sm transition"
                     >
                       <span>📞</span>
-                      <span>Call Front Desk {facility.phone}</span>
+                      <span>
+                        {isOutdoor ? `Call Weather Hotline ${facility.phone}` : `Call Front Desk ${facility.phone}`}
+                      </span>
                     </a>
                   )}
                   {facility?.sharpening && (
@@ -327,6 +333,7 @@ export function SessionDetailsModal({ session, isOpen, onClose }: SessionDetails
                     </a>
                   ) : null}
 
+                  <AddToCalendarMenu session={session} variant="full" />
                   <a
                     href={googleMapsUrl}
                     target="_blank"
@@ -380,6 +387,11 @@ export function SessionDetailsModal({ session, isOpen, onClose }: SessionDetails
                   <span className="rounded-md bg-teal-100 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-teal-800">
                     {CATEGORY_SHORT[session.category]}
                   </span>
+                  {isOutdoor && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-sky-50 to-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 ring-1 ring-sky-200">
+                      <span aria-hidden>❄️</span> Outdoor · Seasonal
+                    </span>
+                  )}
                   {isWalkIn ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-slate-700 ring-1 ring-slate-200">
                       <Footprints className="size-3" aria-hidden /> Walk-in Info
@@ -467,7 +479,34 @@ export function SessionDetailsModal({ session, isOpen, onClose }: SessionDetails
                 </div>
               )}
 
-              {(isWalkIn || session.is_walkin === true || session.category === "public_skate") && (
+              {isOutdoor ? (
+                <>
+                  <div className="space-y-2 rounded-xl border border-sky-200 bg-gradient-to-br from-sky-50/80 to-emerald-50/60 p-3.5 text-xs leading-relaxed text-slate-800">
+                    <p className="font-bold text-emerald-950">Free Walk-In Admission &amp; Rentals</p>
+                    {session.facilitySlug === "robson-square" ? (
+                      <p className="text-slate-700">
+                        Admission is free for all ages. On-site skate and helmet rentals are available at the plaza counter.
+                      </p>
+                    ) : (
+                      <>
+                        <p className="text-slate-700">
+                          Free admission (helmets mandatory for ages 12 &amp; under). Skate rentals: $8.00 adults / $5.50 kids until 7:30 PM; free helmets &amp; skate aids available.
+                        </p>
+                        <p className="font-semibold text-sky-900">
+                          Ice Cleaning Closures: 30-min closures at 1:30 PM, 3:30 PM, and 5:30 PM (plus 11:30 AM on Dec weekdays).
+                        </p>
+                      </>
+                    )}
+                  </div>
+
+                  <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-3.5 text-xs leading-relaxed text-amber-950">
+                    <p className="font-bold text-amber-900">Weather &amp; Status Notice</p>
+                    <p className="mt-1 text-amber-900">
+                      Outdoor plaza hours are weather-dependent and may close temporarily during heavy rain or warm temperatures. Call or check official status before heading out.
+                    </p>
+                  </div>
+                </>
+              ) : (isWalkIn || session.is_walkin === true || session.category === "public_skate") && (
                 <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-3.5 text-xs leading-relaxed text-amber-950">
                   <p className="font-bold text-amber-900">Walk-In Admission Only</p>
                   <p className="mt-1 font-medium text-amber-900">
@@ -494,7 +533,9 @@ export function SessionDetailsModal({ session, isOpen, onClose }: SessionDetails
                       className="flex items-center justify-center gap-2 w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-lg shadow-sm transition"
                     >
                       <span>📞</span>
-                      <span>Call Front Desk {facility.phone}</span>
+                      <span>
+                        {isOutdoor ? `Call Weather Hotline ${facility.phone}` : `Call Front Desk ${facility.phone}`}
+                      </span>
                     </a>
                   )}
                   {facility?.sharpening && (
@@ -534,10 +575,11 @@ export function SessionDetailsModal({ session, isOpen, onClose }: SessionDetails
                       className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 text-xs font-bold text-slate-700 shadow-xs transition hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2 cursor-pointer"
                     >
                       <Calendar className="size-3.5" aria-hidden />
-                      View Facility Schedule
+                      {isOutdoor ? "Official Plaza Page" : "View Facility Schedule"}
                       <ExternalLink className="size-3 text-slate-500" aria-hidden />
                     </a>
                   ) : null}
+                  <AddToCalendarMenu session={session} variant="full" />
                   <a
                     href={googleMapsUrl}
                     target="_blank"

@@ -37,7 +37,9 @@ import {
   getNewWestminsterUrl,
   getLangleyUrl,
 } from "../src/lib/links";
-import { extractSessionRequirements, normalizeCategory, sanitizeSessionNotes } from "../src/lib/normalize";
+import { extractSessionRequirements, normalizeCategory, sanitizeSessionNotes, sessionKey } from "../src/lib/normalize";
+import { FACILITY_CONTACTS } from "../src/lib/facilities";
+import { generateOutdoorSessions, OUTDOOR_FACILITY_SLUGS } from "../src/lib/schedules/outdoor";
 import { checkAndDispatchAlerts, type TransitionedSession } from "../src/lib/alerts/dispatcher";
 
 export { runActiveNetIngest, runPerfectMindIngest, runDaySmartIngest };
@@ -153,7 +155,9 @@ async function sanitizeAllDatabaseRows(prismaClient: PrismaClient) {
     }
 
     const cleanUrl =
-      s.facility.bookingPlatform === "daysmart" || s.facility.slug.startsWith("planet-ice-")
+      s.facility.bookingPlatform === "outdoor" || FACILITY_CONTACTS[s.facility.slug]?.isOutdoor
+        ? (FACILITY_CONTACTS[s.facility.slug]?.scheduleUrl ?? s.bookingUrl)
+        : s.facility.bookingPlatform === "daysmart" || s.facility.slug.startsWith("planet-ice-")
         ? resolveBookingUrl({
             bookingUrl: s.bookingUrl,
             category: s.category as Category,
@@ -245,9 +249,85 @@ async function sanitizeAllDatabaseRows(prismaClient: PrismaClient) {
   }
 }
 
+async function upsertOutdoorSessions(prismaClient: PrismaClient, only?: string[]) {
+  const targetSlugs = only?.length
+    ? OUTDOOR_FACILITY_SLUGS.filter((slug) => only.includes(slug))
+    : [...OUTDOOR_FACILITY_SLUGS];
+
+  if (targetSlugs.length === 0) return;
+
+  const cutoff = new Date(Date.now() - 2 * 86_400_000);
+  const sessions = generateOutdoorSessions({ only: targetSlugs }).filter((s) => s.endTime >= cutoff);
+
+  const facilities = await prismaClient.facility.findMany({
+    where: { slug: { in: targetSlugs } },
+    select: { id: true, slug: true },
+  });
+  const facilityIdBySlug = new Map(facilities.map((f) => [f.slug, f.id]));
+
+  const BATCH_SIZE = 25;
+  let upserted = 0;
+
+  for (let i = 0; i < sessions.length; i += BATCH_SIZE) {
+    const chunk = sessions.slice(i, i + BATCH_SIZE);
+    await Promise.all(
+      chunk.map(async (s) => {
+        const facilityId = facilityIdBySlug.get(s.facilitySlug);
+        if (!facilityId) return;
+        const id = sessionKey(s.facilitySlug, s.startTime, s.category);
+        await prismaClient.iceSession.upsert({
+          where: { id },
+          update: {
+            rawTitle: s.rawTitle,
+            rink: s.rink,
+            endTime: s.endTime,
+            totalSpots: s.totalSpots,
+            openSpots: s.openSpots,
+            waitlistCount: s.waitlistCount,
+            isGoalieFree: s.isGoalieFree,
+            goalieSpots: s.goalieSpots,
+            goaliesRegistered: s.goaliesRegistered,
+            cost: s.cost,
+            bookingUrl: s.bookingUrl,
+            source: s.source,
+            externalId: s.externalId,
+            requirements: s.requirements ?? [],
+            notes: s.notes ?? null,
+          },
+          create: {
+            id,
+            facilityId,
+            rawTitle: s.rawTitle,
+            category: s.category,
+            rink: s.rink,
+            startTime: s.startTime,
+            endTime: s.endTime,
+            totalSpots: s.totalSpots,
+            openSpots: s.openSpots,
+            waitlistCount: s.waitlistCount,
+            isGoalieFree: s.isGoalieFree,
+            goalieSpots: s.goalieSpots,
+            goaliesRegistered: s.goaliesRegistered,
+            cost: s.cost,
+            bookingUrl: s.bookingUrl,
+            source: s.source,
+            externalId: s.externalId,
+            requirements: s.requirements ?? [],
+            notes: s.notes ?? null,
+          },
+        });
+        upserted++;
+      }),
+    );
+  }
+
+  console.log(`Upserted ${upserted} seasonal outdoor sessions (${targetSlugs.join(", ")}).`);
+}
+
 async function once() {
   try {
     await seedAllFacilities(prisma);
+    await upsertOutdoorSessions(prisma, opts.only);
     const report = await runIngestion(prisma, opts);
     const transitionedSessions: TransitionedSession[] = [...(report.transitionedSessions ?? [])];
 

@@ -109,6 +109,14 @@ export function Footer() {
           <Link href="/rinks/kitsilano" className="hover:text-ice-600 underline underline-offset-2 py-1 inline-block">
             Kitsilano Rink
           </Link>
+          <span>·</span>
+          <Link href="/rinks/robson-square" className="hover:text-ice-600 underline underline-offset-2 py-1 inline-block">
+            Robson Square
+          </Link>
+          <span>·</span>
+          <Link href="/rinks/shipyards-skate-plaza" className="hover:text-ice-600 underline underline-offset-2 py-1 inline-block">
+            Shipyards Skate Plaza
+          </Link>
         </div>
         <p className="text-slate-600 font-normal">
           Schedules and spot availability are synced periodically from municipal recreation

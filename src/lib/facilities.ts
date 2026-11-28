@@ -13,10 +13,12 @@ export interface FacilityContact {
   slug: string;
   name: string;
   municipality: string;
+  address?: string;
   phone: string;
   scheduleUrl: string;
   lat: number;
   lng: number;
+  isOutdoor?: boolean;
   aliases?: string[];
   sharpening?: SkateSharpeningInfo;
 }
@@ -437,6 +439,31 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     lng: -122.5659,
     aliases: [],
   },
+  // Seasonal Outdoor Rinks
+  'robson-square': {
+    slug: 'robson-square',
+    name: 'Robson Square Ice Rink',
+    municipality: 'Vancouver',
+    address: '800 Robson St, Vancouver, BC V6Z 3B7',
+    phone: '(604) 646-3554',
+    scheduleUrl: 'https://www.robsonsquare.com/',
+    lat: 49.2827,
+    lng: -123.1207,
+    isOutdoor: true,
+    aliases: ['Robson Square Skating', 'Downtown Vancouver Outdoor Rink'],
+  },
+  'shipyards-skate-plaza': {
+    slug: 'shipyards-skate-plaza',
+    name: 'The Shipyards Skate Plaza',
+    municipality: 'North Vancouver',
+    address: '125 Victory Ship Way, North Vancouver, BC V7L 0G1',
+    phone: '(604) 982-8383',
+    scheduleUrl: 'https://www.cnv.org/parks-recreation/the-shipyards/skate-plaza',
+    lat: 49.3106,
+    lng: -123.0815,
+    isOutdoor: true,
+    aliases: ['Shipyards Outdoor Rink', 'Lonsdale Quay Skate Plaza', 'North Van Outdoor Rink'],
+  },
 };
 
 export function getFacilityContact(slug?: string | null): FacilityContact | undefined {
@@ -489,6 +516,8 @@ export const FACILITY_SHEETS: Record<string, number> = {
   'planet-ice-coquitlam': 4,
   'planet-ice-delta': 4,
   'planet-ice-maple-ridge': 2,
+  'robson-square': 1,
+  'shipyards-skate-plaza': 1,
 };
 
 export function getFacilitySheets(slug?: string | null): number | undefined {
