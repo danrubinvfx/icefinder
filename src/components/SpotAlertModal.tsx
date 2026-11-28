@@ -11,9 +11,22 @@ import {
   AlertCircle,
   Loader2,
 } from "lucide-react";
-import { formatDayHeading, formatTimeRange } from "@/lib/time";
+import { TIMEZONE } from "@/lib/domain";
+import { dowOfYmd, formatDayHeading, formatTimeRange, localYmd } from "@/lib/time";
 import { resolveBookingUrl } from "@/lib/links";
 import type { SessionDTO } from "@/lib/queries";
+
+function getLocalTimeSlot(iso: string): string {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: TIMEZONE,
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(new Date(iso));
+  const hour = parts.find((p) => p.type === "hour")?.value ?? "00";
+  const minute = parts.find((p) => p.type === "minute")?.value ?? "00";
+  return `${hour}:${minute}`;
+}
 
 export interface SpotAlertModalProps {
   session: SessionDTO;
@@ -23,14 +36,17 @@ export interface SpotAlertModalProps {
 
 export function SpotAlertModal({ session, isOpen, onClose }: SpotAlertModalProps) {
   const [email, setEmail] = useState("");
+  const [isRecurring, setIsRecurring] = useState(false);
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [errorMessage, setErrorMessage] = useState("");
   const emailInputId = useId();
+  const recurringInputId = useId();
 
   // Reset modal state whenever opened
   useEffect(() => {
     if (isOpen) {
       setEmail("");
+      setIsRecurring(false);
       setStatus("idle");
       setErrorMessage("");
     }
@@ -82,6 +98,9 @@ export function SpotAlertModal({ session, isOpen, onClose }: SpotAlertModalProps
     setErrorMessage("");
 
     try {
+      const dayOfWeek = dowOfYmd(localYmd(session.startTime));
+      const timeSlot = getLocalTimeSlot(session.startTime);
+
       const res = await fetch("/api/alerts/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -92,6 +111,9 @@ export function SpotAlertModal({ session, isOpen, onClose }: SpotAlertModalProps
           facilityName: session.facilityName,
           startTime: session.startTime,
           bookingUrl: destinationUrl || session.bookingUrl,
+          isRecurring,
+          dayOfWeek,
+          timeSlot,
         }),
       });
 
@@ -221,6 +243,24 @@ export function SpotAlertModal({ session, isOpen, onClose }: SpotAlertModalProps
                     className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-500 shadow-2xs focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 disabled:bg-slate-100 disabled:opacity-75"
                   />
                 </div>
+
+                <label
+                  htmlFor={recurringInputId}
+                  className="flex items-start gap-2.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 text-xs text-slate-700 cursor-pointer hover:bg-slate-100/70 transition"
+                >
+                  <input
+                    id={recurringInputId}
+                    type="checkbox"
+                    checked={isRecurring}
+                    onChange={(e) => setIsRecurring(e.target.checked)}
+                    disabled={status === "loading"}
+                    className="mt-0.5 size-4 shrink-0 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                  />
+                  <span className="leading-snug">
+                    <span className="font-semibold text-slate-900">Watch this weekly slot every week</span>{" "}
+                    <span className="text-slate-600">(notify me if spots open on future weeks)</span>
+                  </span>
+                </label>
 
                 {status === "error" && errorMessage && (
                   <p className="text-xs font-medium text-rose-600">

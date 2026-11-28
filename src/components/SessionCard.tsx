@@ -22,6 +22,7 @@ import { formatTimeRange } from "@/lib/time";
 import { resolveBookingUrl } from "@/lib/links";
 import type { SessionDTO } from "@/lib/queries";
 import { trackOutboundBooking, trackSessionShare } from "@/lib/analytics";
+import { useFavoriteRinks } from "@/lib/favorites";
 import { shareSession } from "@/lib/share";
 import { SessionDetailsModal } from "./SessionDetailsModal";
 import { SpotAlertModal } from "./SpotAlertModal";
@@ -129,6 +130,8 @@ export function SessionCard({ s, relUpdated }: { s: SessionDTO; relUpdated: stri
   const [reportModalOpen, setReportModalOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { isFavorite, toggleFavorite } = useFavoriteRinks();
+  const fav = isFavorite(s.facilitySlug);
 
   useEffect(() => {
     return () => {
@@ -329,10 +332,27 @@ export function SessionCard({ s, relUpdated }: { s: SessionDTO; relUpdated: stri
             </div>
 
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-medium text-slate-700">
-              <span className="inline-flex items-center gap-1 rounded-full bg-slate-900 px-2.5 py-1 font-semibold text-white">
+              <span className="inline-flex items-center gap-1 rounded-full bg-slate-900 pl-2.5 pr-1 py-0.5 font-semibold text-white">
                 <MapPin className="size-3" aria-hidden />
-                {s.facilityShort}
-                {s.rink ? ` • ${s.rink}` : ""}
+                <span>
+                  {s.facilityShort}
+                  {s.rink ? ` • ${s.rink}` : ""}
+                </span>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleFavorite(s.facilitySlug);
+                  }}
+                  aria-pressed={fav}
+                  aria-label={fav ? `Remove ${s.facilityName} from favorite rinks` : `Save ${s.facilityName} to favorite rinks`}
+                  title={fav ? "Saved to My Rinks" : "Save to My Rinks"}
+                  className={`ml-0.5 inline-flex size-6 items-center justify-center rounded-full text-sm leading-none transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
+                    fav ? "text-amber-400 hover:bg-white/10" : "text-slate-400 hover:bg-white/10 hover:text-amber-300"
+                  }`}
+                >
+                  {fav ? "★" : "☆"}
+                </button>
               </span>
               {s.cost !== null && (
                 <span className="inline-flex items-center gap-0.5">

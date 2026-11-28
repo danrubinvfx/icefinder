@@ -1,7 +1,10 @@
 import { Resend } from "resend";
+import { fromZonedTime } from "date-fns-tz";
 import type { PrismaClient } from "@prisma/client";
 import { prisma as defaultPrisma } from "@/lib/db";
-import { formatDayHeading, formatTime } from "@/lib/time";
+import { TIMEZONE } from "@/lib/domain";
+import { sessionKey as buildSessionKey } from "@/lib/normalize";
+import { addDaysYmd, formatDayHeading, formatTime, localYmd } from "@/lib/time";
 
 export interface TransitionedSession {
   sessionKey: string;
@@ -40,10 +43,14 @@ export async function checkAndDispatchAlerts(
         select: {
           id: true,
           email: true,
+          sessionKey: true,
           sessionTitle: true,
           facilityName: true,
           startTime: true,
           bookingUrl: true,
+          isRecurring: true,
+          dayOfWeek: true,
+          timeSlot: true,
         },
       });
 
@@ -54,7 +61,8 @@ export async function checkAndDispatchAlerts(
       );
 
       for (const sub of pendingSubscriptions) {
-        const targetUrl = session.bookingUrl || sub.bookingUrl || "https://icefinder.ca";
+        const targetUrl = session.bookingUrl || sub.bookingUrl || "https://www.icefinder.ca";
+        const unsubscribeUrl = `https://www.icefinder.ca/api/alerts/unsubscribe?id=${encodeURIComponent(sub.id)}`;
         const formattedDate = formatDayHeading(sub.startTime);
         const formattedTime = formatTime(sub.startTime);
         const subject = `⚡ Spot Opened: ${sub.sessionTitle} at ${sub.facilityName}!`;
@@ -90,8 +98,16 @@ export async function checkAndDispatchAlerts(
       </div>
 
       <div style="border-top: 1px solid #e2e8f0; padding-top: 16px; margin-top: 24px;">
-        <p style="margin: 0; font-size: 12px; color: #64748b; line-height: 1.5;">
+        <p style="margin: 0 0 10px 0; font-size: 12px; color: #64748b; line-height: 1.5;">
           ⚠️ <em>Notice: Spots are first-come, first-served on the city registration portal. Act quickly as drop-in spots fill fast.</em>
+        </p>
+        ${
+          sub.isRecurring
+            ? `<p style="margin: 0 0 10px 0; font-size: 12px; color: #059669; line-height: 1.5;">🔁 <strong>Weekly Alert Active:</strong> We&apos;ll automatically keep watching this weekly slot for next week.</p>`
+            : ""
+        }
+        <p style="margin: 0; font-size: 12px; color: #94a3b8; line-height: 1.5;">
+          Don&apos;t need this alert anymore? <a href="${unsubscribeUrl}" style="color: #64748b; text-decoration: underline;">Unsubscribe with 1 click</a>.
         </p>
       </div>
     </div>
@@ -123,14 +139,64 @@ export async function checkAndDispatchAlerts(
           console.log(`  Notice: Spots are first-come, first-served on the city registration portal.`);
         }
 
-        // Mark alert as notified
-        await db.alertSubscription.update({
-          where: { id: sub.id },
-          data: {
-            status: "notified",
-            notifiedAt: new Date(),
-          },
-        });
+        if (sub.isRecurring) {
+          const nextYmd = addDaysYmd(localYmd(sub.startTime), 7);
+          const nextStartTime =
+            sub.timeSlot && /^\d{2}:\d{2}$/.test(sub.timeSlot)
+              ? fromZonedTime(`${nextYmd}T${sub.timeSlot}:00`, TIMEZONE)
+              : new Date(sub.startTime.getTime() + 7 * 24 * 60 * 60 * 1000);
+
+          const keyParts = sub.sessionKey.split("_");
+          const facilitySlug = keyParts[0] || "";
+          const category = keyParts.slice(2).join("_");
+
+          let nextSessionKey =
+            facilitySlug && category
+              ? buildSessionKey(facilitySlug, nextStartTime, category)
+              : sub.sessionKey;
+          let resolvedNextStart = nextStartTime;
+          let nextBookingUrl = sub.bookingUrl;
+
+          if (facilitySlug && category) {
+            const nextWeekSession = await db.iceSession.findFirst({
+              where: {
+                facility: { slug: facilitySlug },
+                category,
+                startTime: {
+                  gte: new Date(nextStartTime.getTime() - 90 * 60_000),
+                  lte: new Date(nextStartTime.getTime() + 90 * 60_000),
+                },
+              },
+              orderBy: { startTime: "asc" },
+              select: { id: true, startTime: true, bookingUrl: true },
+            });
+            if (nextWeekSession) {
+              nextSessionKey = nextWeekSession.id;
+              resolvedNextStart = nextWeekSession.startTime;
+              nextBookingUrl = nextWeekSession.bookingUrl;
+            }
+          }
+
+          await db.alertSubscription.update({
+            where: { id: sub.id },
+            data: {
+              status: "pending",
+              notifiedAt: new Date(),
+              sessionKey: nextSessionKey,
+              startTime: resolvedNextStart,
+              bookingUrl: nextBookingUrl,
+            },
+          });
+        } else {
+          // Mark alert as notified
+          await db.alertSubscription.update({
+            where: { id: sub.id },
+            data: {
+              status: "notified",
+              notifiedAt: new Date(),
+            },
+          });
+        }
 
         dispatched++;
       }

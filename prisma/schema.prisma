@@ -77,6 +77,9 @@ model AlertSubscription {
   startTime    DateTime
   bookingUrl   String?
   status       String    @default("pending")
+  isRecurring  Boolean   @default(false)
+  dayOfWeek    Int?
+  timeSlot     String?
   createdAt    DateTime  @default(now())
   notifiedAt   DateTime?
 

@@ -1,5 +1,22 @@
 import { track } from "@vercel/analytics";
 
+export const ENGAGEMENT_COUNT_KEY = "icefinder_engagement_count";
+export const ENGAGEMENT_EVENT = "icefinder:engagement";
+
+export function recordEngagement(weight = 1): number {
+  if (typeof window === "undefined") return 0;
+  try {
+    const raw = window.localStorage.getItem(ENGAGEMENT_COUNT_KEY);
+    const prev = raw ? Number.parseInt(raw, 10) : 0;
+    const next = (Number.isFinite(prev) ? prev : 0) + weight;
+    window.localStorage.setItem(ENGAGEMENT_COUNT_KEY, String(next));
+    window.dispatchEvent(new CustomEvent(ENGAGEMENT_EVENT, { detail: next }));
+    return next;
+  } catch {
+    return 0;
+  }
+}
+
 export function trackOutboundBooking(payload: {
   facilitySlug: string;
   category: string;
@@ -7,6 +24,7 @@ export function trackOutboundBooking(payload: {
   bookingUrl: string;
   buttonType: "register" | "book_city_site" | "schedule_fallback";
 }) {
+  recordEngagement(2);
   try {
     track("outbound_click", {
       facility: payload.facilitySlug,
@@ -25,6 +43,7 @@ export function trackSessionShare(payload: {
   category: string;
   method: "native" | "clipboard";
 }) {
+  recordEngagement(2);
   try {
     track("session_shared", {
       facility: payload.facilitySlug,

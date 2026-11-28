@@ -8,7 +8,17 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const { email, sessionKey, sessionTitle, facilityName, startTime, bookingUrl } = body;
+    const {
+      email,
+      sessionKey,
+      sessionTitle,
+      facilityName,
+      startTime,
+      bookingUrl,
+      isRecurring,
+      dayOfWeek,
+      timeSlot,
+    } = body;
 
     if (!email || typeof email !== "string" || !EMAIL_REGEX.test(email.trim())) {
       return NextResponse.json(
@@ -34,6 +44,14 @@ export async function POST(req: Request) {
       );
     }
 
+    const recurring = Boolean(isRecurring);
+    const validDayOfWeek =
+      typeof dayOfWeek === "number" && Number.isInteger(dayOfWeek) && dayOfWeek >= 0 && dayOfWeek <= 6
+        ? dayOfWeek
+        : null;
+    const validTimeSlot =
+      typeof timeSlot === "string" && /^\d{2}:\d{2}$/.test(timeSlot) ? timeSlot : null;
+
     // Prevent duplicate pending alerts for the same email and sessionKey
     const existing = await prisma.alertSubscription.findFirst({
       where: {
@@ -41,7 +59,7 @@ export async function POST(req: Request) {
         sessionKey,
         status: "pending",
       },
-      select: { id: true },
+      select: { id: true, isRecurring: true },
     });
 
     if (!existing) {
@@ -54,6 +72,18 @@ export async function POST(req: Request) {
           startTime: parsedStartTime,
           bookingUrl: bookingUrl || null,
           status: "pending",
+          isRecurring: recurring,
+          dayOfWeek: recurring ? validDayOfWeek : null,
+          timeSlot: recurring ? validTimeSlot : null,
+        },
+      });
+    } else if (recurring && !existing.isRecurring) {
+      await prisma.alertSubscription.update({
+        where: { id: existing.id },
+        data: {
+          isRecurring: true,
+          dayOfWeek: validDayOfWeek,
+          timeSlot: validTimeSlot,
         },
       });
     }

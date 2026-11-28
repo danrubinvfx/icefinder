@@ -28,6 +28,7 @@ import { Footer } from "./Footer";
 import { Header } from "./Header";
 import { DateFilterRibbon } from "./DateFilterRibbon";
 import { RequestRinkModal } from "./RequestRinkModal";
+import { LAST_CATEGORY_KEY, useFavoriteRinks } from "@/lib/favorites";
 
 type DateMode = "today" | "tomorrow" | "3days" | "week" | "weekend" | "pick";
 type CategoryFilter = "all" | Category;
@@ -159,6 +160,8 @@ export function IceFinderApp({
 
   const [toast, setToast] = useState<string | null>(null);
   const [requestRinkOpen, setRequestRinkOpen] = useState(false);
+  const [myRinksOnly, setMyRinksOnly] = useState(false);
+  const { favoriteRinks, isFavorite, toggleFavorite } = useFavoriteRinks();
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
@@ -220,6 +223,22 @@ export function IceFinderApp({
   useEffect(() => {
     setMounted(true);
     setNow(Date.now());
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const urlCategory = params.get("category");
+      const isValidCat = (v: string | null): v is CategoryFilter =>
+        v === "all" || (v !== null && (CATEGORIES as readonly string[]).includes(v));
+      if (isValidCat(urlCategory)) {
+        setCategory(urlCategory);
+      } else if (!initialCategory) {
+        const saved = window.localStorage.getItem(LAST_CATEGORY_KEY);
+        if (isValidCat(saved)) {
+          setCategory(saved);
+        }
+      }
+    } catch {
+      // ignore storage / URL errors
+    }
     const tick = setInterval(() => setNow(Date.now()), 30_000);
     const poll = setInterval(refresh, REFRESH_MS);
     const onVisible = () => document.visibilityState === "visible" && refresh();
@@ -229,7 +248,7 @@ export function IceFinderApp({
       clearInterval(poll);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [refresh]);
+  }, [refresh, initialCategory]);
 
   const today = localYmd(new Date(now));
   const selectedDays = useMemo<string[]>(() => {
@@ -249,6 +268,33 @@ export function IceFinderApp({
     }
   }, [dateMode, pickedDate, today]);
 
+  const effectiveDays = useMemo<string[]>(() => {
+    if (myRinksOnly) {
+      return [0, 1, 2, 3, 4, 5, 6].map((i) => addDaysYmd(today, i));
+    }
+    return selectedDays;
+  }, [myRinksOnly, today, selectedDays]);
+
+  const handleSelectCategory = useCallback((next: CategoryFilter) => {
+    setCategory(next);
+    try {
+      window.localStorage.setItem(LAST_CATEGORY_KEY, next);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const handleToggleMyRinks = useCallback(() => {
+    setMyRinksOnly((prev) => {
+      const next = !prev;
+      if (next) {
+        setDateMode("week");
+        setMunicipality("All Metro Van");
+        setFacility("all");
+      }
+      return next;
+    });
+  }, []);
   // Pre-index day key once per feed so filter toggles are O(n) with no date parsing.
   const indexed = useMemo(
     () => feed.sessions.map((s) => ({ s, day: localYmd(s.startTime), endMs: new Date(s.endTime).getTime() })),
@@ -292,26 +338,30 @@ export function IceFinderApp({
   }, [indexed, selectedDays, now]);
 
   const baseFiltered = useMemo(() => {
-    const days = new Set(selectedDays);
+    const days = new Set(effectiveDays);
+    const favSet = myRinksOnly ? new Set(favoriteRinks) : null;
     return indexed.filter(
       ({ s, day, endMs }) =>
         days.has(day) &&
         endMs > now &&
+        (!favSet || favSet.has(s.facilitySlug)) &&
         matchesMunicipalityFilter(s.municipality, municipality) &&
         (facility === "all" || s.facilitySlug === facility) &&
         (!openOnly || s.source === "schedule" || s.openSpots > 0) &&
         (!goalieOnly || hasGoalieNeeded(s) || isGoalieFree(s)),
     );
-  }, [indexed, selectedDays, now, municipality, facility, openOnly, goalieOnly]);
+  }, [indexed, effectiveDays, now, myRinksOnly, favoriteRinks, municipality, facility, openOnly, goalieOnly]);
 
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = { all: 0 };
     for (const c of CATEGORIES) counts[c] = 0;
-    const days = new Set(selectedDays);
+    const days = new Set(effectiveDays);
+    const favSet = myRinksOnly ? new Set(favoriteRinks) : null;
     for (const { s, day, endMs } of indexed) {
       if (
         days.has(day) &&
         endMs > now &&
+        (!favSet || favSet.has(s.facilitySlug)) &&
         matchesMunicipalityFilter(s.municipality, municipality) &&
         (facility === "all" || s.facilitySlug === facility) &&
         (!openOnly || s.source === "schedule" || s.openSpots > 0) &&
@@ -322,15 +372,17 @@ export function IceFinderApp({
       }
     }
     return counts;
-  }, [indexed, selectedDays, now, municipality, facility, openOnly, goalieOnly]);
+  }, [indexed, effectiveDays, now, myRinksOnly, favoriteRinks, municipality, facility, openOnly, goalieOnly]);
 
   const goalieNeededCount = useMemo(() => {
-    const days = new Set(selectedDays);
+    const days = new Set(effectiveDays);
+    const favSet = myRinksOnly ? new Set(favoriteRinks) : null;
     let count = 0;
     for (const { s, day, endMs } of indexed) {
       if (
         days.has(day) &&
         endMs > now &&
+        (!favSet || favSet.has(s.facilitySlug)) &&
         matchesMunicipalityFilter(s.municipality, municipality) &&
         (facility === "all" || s.facilitySlug === facility) &&
         (!openOnly || s.source === "schedule" || s.openSpots > 0) &&
@@ -341,7 +393,7 @@ export function IceFinderApp({
       }
     }
     return count;
-  }, [indexed, selectedDays, now, municipality, facility, openOnly, category]);
+  }, [indexed, effectiveDays, now, myRinksOnly, favoriteRinks, municipality, facility, openOnly, category]);
 
   const visible = useMemo(() => {
     return baseFiltered.filter(({ s }) => {
@@ -375,12 +427,12 @@ export function IceFinderApp({
   // Per-day counts for the quick ribbon in week/multi-day views
   const dayCounts = useMemo(() => {
     const counts: Record<string, number> = {};
-    for (const d of selectedDays) counts[d] = 0;
+    for (const d of effectiveDays) counts[d] = 0;
     for (const { day } of visible) {
       if (counts[day] !== undefined) counts[day]++;
     }
     return counts;
-  }, [selectedDays, visible]);
+  }, [effectiveDays, visible]);
 
   const lastSyncAt = feed.lastSync?.at;
   const syncAgeMin = lastSyncAt ? (now - new Date(lastSyncAt).getTime()) / 60_000 : Infinity;
@@ -408,6 +460,7 @@ export function IceFinderApp({
     setOpenOnly(false);
     setGoalieOnly(false);
     setCoachesOnly(false);
+    setMyRinksOnly(false);
     setFacility(initialFacility ?? "all");
   };
 
@@ -480,11 +533,33 @@ export function IceFinderApp({
 
         {/* Category pills */}
         <nav aria-label="Category" className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-2">
-          <Pill active={category === "all"} onClick={() => setCategory("all")} count={categoryCounts.all}>
+          {mounted && favoriteRinks.length > 0 && (
+            <button
+              type="button"
+              onClick={handleToggleMyRinks}
+              aria-pressed={myRinksOnly}
+              className={`inline-flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 text-sm font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 cursor-pointer ${
+                myRinksOnly
+                  ? "bg-amber-500 text-slate-950 shadow-sm ring-1 ring-amber-600"
+                  : "bg-amber-50 text-amber-900 ring-1 ring-amber-300 hover:bg-amber-100"
+              }`}
+            >
+              <span aria-hidden>★</span>
+              <span>My Rinks</span>
+              <span
+                className={`min-w-5 rounded-full px-1.5 text-center text-[11px] tabular-nums font-bold ${
+                  myRinksOnly ? "bg-slate-950/15 text-slate-950" : "bg-amber-200/80 text-amber-950"
+                }`}
+              >
+                {favoriteRinks.length}
+              </span>
+            </button>
+          )}
+          <Pill active={category === "all"} onClick={() => handleSelectCategory("all")} count={categoryCounts.all}>
             All
           </Pill>
           {CATEGORIES.map((c) => (
-            <Pill key={c} active={category === c} onClick={() => setCategory(c)} count={categoryCounts[c]}>
+            <Pill key={c} active={category === c} onClick={() => handleSelectCategory(c)} count={categoryCounts[c]}>
               {CATEGORY_LABELS[c]}
             </Pill>
           ))}
@@ -587,8 +662,26 @@ export function IceFinderApp({
                 </p>
               </div>
 
-              {/* Action buttons: Tap-to-call & Official Schedule */}
+              {/* Action buttons: Favorite, Tap-to-call & Official Schedule */}
               <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {facility !== "all" && (
+                  <button
+                    type="button"
+                    onClick={() => toggleFavorite(facility)}
+                    aria-pressed={isFavorite(facility)}
+                    aria-label={isFavorite(facility) ? `Remove ${facilityInfo.name} from favorite rinks` : `Save ${facilityInfo.name} to favorite rinks`}
+                    className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
+                      isFavorite(facility)
+                        ? "bg-amber-100 text-amber-900 ring-1 ring-amber-300 hover:bg-amber-200"
+                        : "bg-slate-100 text-slate-700 ring-1 ring-slate-200 hover:bg-amber-50 hover:text-amber-900"
+                    }`}
+                  >
+                    <span className="text-sm leading-none" aria-hidden>
+                      {isFavorite(facility) ? "★" : "☆"}
+                    </span>
+                    <span>{isFavorite(facility) ? "Saved Rink" : "Save Rink"}</span>
+                  </button>
+                )}
                 {facilityInfo.phone && (
                   <a
                     href={`tel:${facilityInfo.phone.replace(/[^0-9+]/g, "")}`}
@@ -650,13 +743,13 @@ export function IceFinderApp({
         />
 
         {/* Quick Day-Selector Ribbon for 7-Day / Multi-Day View */}
-        {(dateMode === "week" || dateMode === "3days") && selectedDays.length > 1 && (
+        {(dateMode === "week" || dateMode === "3days" || myRinksOnly) && effectiveDays.length > 1 && (
           <div className="sticky top-14 z-10 -mx-4 border-b border-slate-200/80 bg-slate-50/95 px-4 py-2 backdrop-blur">
             <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto">
               <span className="shrink-0 text-xs font-bold uppercase tracking-wider text-slate-600 mr-1">
                 Jump to:
               </span>
-              {selectedDays.map((d) => {
+              {effectiveDays.map((d) => {
                 const dayDate = new Date(`${d}T12:00:00Z`);
                 const isCurrentToday = d === today;
                 const count = dayCounts[d] ?? 0;
@@ -771,9 +864,25 @@ export function IceFinderApp({
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <h2 className="text-sm font-bold text-slate-900">
-                              {fac.name}
-                            </h2>
+                            <div className="flex items-center gap-1.5">
+                              <h2 className="text-sm font-bold text-slate-900">
+                                {fac.name}
+                              </h2>
+                              <button
+                                type="button"
+                                onClick={() => toggleFavorite(fac.slug)}
+                                aria-pressed={isFavorite(fac.slug)}
+                                aria-label={isFavorite(fac.slug) ? `Remove ${fac.name} from favorite rinks` : `Save ${fac.name} to favorite rinks`}
+                                title={isFavorite(fac.slug) ? "Saved to My Rinks" : "Save to My Rinks"}
+                                className={`inline-flex size-7 shrink-0 items-center justify-center rounded-full text-sm leading-none transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
+                                  isFavorite(fac.slug)
+                                    ? "bg-amber-50 text-amber-500 ring-1 ring-amber-200 hover:bg-amber-100"
+                                    : "text-slate-400 hover:bg-slate-100 hover:text-amber-500"
+                                }`}
+                              >
+                                {isFavorite(fac.slug) ? "★" : "☆"}
+                              </button>
+                            </div>
                             <p className="mt-1 flex items-center gap-1 text-xs text-slate-600">
                               <MapPin className="size-3 shrink-0 text-slate-500" aria-hidden />
                               <span className="truncate">{fac.address}</span>
