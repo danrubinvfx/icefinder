@@ -53,10 +53,10 @@ const CATEGORY_PILLS: { value: MapCategoryFilter; label: string }[] = [
 ];
 
 const DATE_HORIZON_PILLS: { value: MapDateMode; label: string }[] = [
+  { value: "week", label: "Next 7 Days" },
   { value: "today", label: "Today" },
   { value: "tomorrow", label: "Tomorrow" },
   { value: "weekend", label: "This Weekend" },
-  { value: "week", label: "Next 7 Days" },
 ];
 
 interface RinkMapViewProps {
@@ -68,15 +68,7 @@ export function RinkMapView({ initialFeed }: RinkMapViewProps) {
   const [nowMs, setNowMs] = useState(() => new Date(initialFeed.generatedAt).getTime());
 
   const [selectedCategory, setSelectedCategory] = useState<MapCategoryFilter>("all");
-  const [dateMode, setDateMode] = useState<MapDateMode>(() => {
-    const initNow = new Date(initialFeed.generatedAt).getTime();
-    const initToday = localYmd(new Date(initNow));
-    const initHour = localHour(new Date(initNow));
-    const hasRemainingToday = initialFeed.sessions.some(
-      (s) => new Date(s.endTime).getTime() > initNow && localYmd(s.startTime) === initToday,
-    );
-    return initHour >= 21 && !hasRemainingToday ? "tomorrow" : "today";
-  });
+  const [dateMode, setDateMode] = useState<MapDateMode>("week");
   const [selectedWeekDayYmd, setSelectedWeekDayYmd] = useState<string | null>(null);
   const [openSpotsOnly, setOpenSpotsOnly] = useState(false);
   const [coachesAllowedOnly, setCoachesAllowedOnly] = useState(false);
@@ -212,6 +204,27 @@ export function RinkMapView({ initialFeed }: RinkMapViewProps) {
     if (!selectedSlug) return [];
     return filteredSessions.filter((s) => s.facilitySlug === selectedSlug);
   }, [filteredSessions, selectedSlug]);
+
+  const selectedFacilitySessionsByDay = useMemo(() => {
+    const groups: { ymd: string; label: string; sessions: SessionDTO[] }[] = [];
+    const byDay = new Map<string, SessionDTO[]>();
+    for (const s of selectedFacilitySessions) {
+      const ymd = localYmd(s.startTime);
+      const list = byDay.get(ymd);
+      if (list) list.push(s);
+      else byDay.set(ymd, [s]);
+    }
+    for (const [ymd, sessions] of byDay.entries()) {
+      const label =
+        ymd === todayYmd
+          ? "Today"
+          : ymd === tomorrowYmd
+            ? "Tomorrow"
+            : formatDayHeading(sessions[0].startTime);
+      groups.push({ ymd, label, sessions });
+    }
+    return groups;
+  }, [selectedFacilitySessions, todayYmd, tomorrowYmd]);
 
   const totalMatchingSessions = filteredSessions.length;
   const activeArenaCount = useMemo(
@@ -508,104 +521,106 @@ export function RinkMapView({ initialFeed }: RinkMapViewProps) {
                   {selectedFacility.name}.
                 </div>
               ) : (
-                <ul className="space-y-2">
-                  {selectedFacilitySessions.map((session) => {
-                    const goalieNeeded = hasGoalieNeeded(session);
-                    const coachPolicy =
-                      session.category === "figure_buyon" ? allowsCoaches(session) : null;
-                    const isWalkIn = Boolean(session.is_walkin);
-                    const sessionDay = localYmd(session.startTime);
-                    const dayLabel =
-                      sessionDay === todayYmd
-                        ? "Today"
-                        : sessionDay === tomorrowYmd
-                          ? "Tomorrow"
-                          : formatDayHeading(session.startTime);
+                <div className="space-y-3">
+                  {selectedFacilitySessionsByDay.map((group) => (
+                    <div key={group.ymd} className="space-y-1.5">
+                      <h2 className="sticky top-0 z-10 bg-slate-900/95 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400 backdrop-blur-xs">
+                        {group.label}
+                      </h2>
+                      <ul className="space-y-2">
+                        {group.sessions.map((session) => {
+                          const goalieNeeded = hasGoalieNeeded(session);
+                          const coachPolicy =
+                            session.category === "figure_buyon" ? allowsCoaches(session) : null;
+                          const isWalkIn = Boolean(session.is_walkin);
 
-                    return (
-                      <li
-                        key={session.id}
-                        className="rounded-xl border border-slate-800 bg-slate-950/70 p-3 space-y-2"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-bold text-white">
-                              {session.rawTitle}
-                            </p>
-                            <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-400">
-                              <Clock className="size-3 shrink-0" aria-hidden />
-                              <span>
-                                {dayLabel} · {formatTimeRange(session.startTime, session.endTime)}
-                              </span>
-                            </p>
-                          </div>
-                          <span className="shrink-0 rounded-full bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-300">
-                            {CATEGORY_SHORT[session.category]}
-                          </span>
-                        </div>
+                          return (
+                            <li
+                              key={session.id}
+                              className="rounded-xl border border-slate-800 bg-slate-950/70 p-3 space-y-2"
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0">
+                                  <p className="truncate text-sm font-bold text-white">
+                                    {session.rawTitle}
+                                  </p>
+                                  <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-400">
+                                    <Clock className="size-3 shrink-0" aria-hidden />
+                                    <span>
+                                      {formatTimeRange(session.startTime, session.endTime)}
+                                    </span>
+                                  </p>
+                                </div>
+                                <span className="shrink-0 rounded-full bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-300">
+                                  {CATEGORY_SHORT[session.category]}
+                                </span>
+                              </div>
 
-                        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-                          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
-                            <span
-                              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 ${
-                                session.openSpots > 0
-                                  ? "bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30"
-                                  : isWalkIn
-                                    ? "bg-sky-500/15 text-sky-300 ring-1 ring-sky-500/30"
-                                    : "bg-slate-800 text-slate-400"
-                              }`}
-                            >
-                              <Users className="size-3" aria-hidden />
-                              {session.openSpots > 0
-                                ? `${session.openSpots} open`
-                                : isWalkIn
-                                  ? "Drop-in"
-                                  : "Full"}
-                            </span>
-                            <span className="rounded-full bg-slate-800 px-2 py-0.5 text-slate-300">
-                              {isWalkIn ? "Walk-in" : "Pre-book"}
-                            </span>
-                            {goalieNeeded && (
-                              <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-amber-300 ring-1 ring-amber-500/30">
-                                Goalie Needed
-                              </span>
-                            )}
-                            {coachPolicy === true && (
-                              <span className="rounded-full bg-sky-500/20 px-2 py-0.5 text-sky-300 ring-1 ring-sky-500/30">
-                                Coaches Allowed
-                              </span>
-                            )}
-                            {coachPolicy === false && (
-                              <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-rose-300 ring-1 ring-rose-500/30">
-                                No Coaches
-                              </span>
-                            )}
-                          </div>
+                              <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                                <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+                                  <span
+                                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 ${
+                                      session.openSpots > 0
+                                        ? "bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30"
+                                        : isWalkIn
+                                          ? "bg-sky-500/15 text-sky-300 ring-1 ring-sky-500/30"
+                                          : "bg-slate-800 text-slate-400"
+                                    }`}
+                                  >
+                                    <Users className="size-3" aria-hidden />
+                                    {session.openSpots > 0
+                                      ? `${session.openSpots} open`
+                                      : isWalkIn
+                                        ? "Drop-in"
+                                        : "Full"}
+                                  </span>
+                                  <span className="rounded-full bg-slate-800 px-2 py-0.5 text-slate-300">
+                                    {isWalkIn ? "Walk-in" : "Pre-book"}
+                                  </span>
+                                  {goalieNeeded && (
+                                    <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-amber-300 ring-1 ring-amber-500/30">
+                                      Goalie Needed
+                                    </span>
+                                  )}
+                                  {coachPolicy === true && (
+                                    <span className="rounded-full bg-sky-500/20 px-2 py-0.5 text-sky-300 ring-1 ring-sky-500/30">
+                                      Coaches Allowed
+                                    </span>
+                                  )}
+                                  {coachPolicy === false && (
+                                    <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-rose-300 ring-1 ring-rose-500/30">
+                                      No Coaches
+                                    </span>
+                                  )}
+                                </div>
 
-                          {session.bookingUrl ? (
-                            <a
-                              href={session.bookingUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 rounded-lg bg-ice-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-ice-500 transition"
-                            >
-                              {isWalkIn ? "Info" : "Book"}
-                              <ExternalLink className="size-3" aria-hidden />
-                            </a>
-                          ) : (
-                            <Link
-                              href={`/rinks/${selectedFacility.slug}`}
-                              className="inline-flex items-center gap-1 rounded-lg bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:bg-slate-700 transition"
-                            >
-                              Details
-                              <ArrowRight className="size-3" aria-hidden />
-                            </Link>
-                          )}
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
+                                {session.bookingUrl ? (
+                                  <a
+                                    href={session.bookingUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 rounded-lg bg-ice-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-ice-500 transition"
+                                  >
+                                    {isWalkIn ? "Info" : "Book"}
+                                    <ExternalLink className="size-3" aria-hidden />
+                                  </a>
+                                ) : (
+                                  <Link
+                                    href={`/rinks/${selectedFacility.slug}`}
+                                    className="inline-flex items-center gap-1 rounded-lg bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:bg-slate-700 transition"
+                                  >
+                                    Details
+                                    <ArrowRight className="size-3" aria-hidden />
+                                  </Link>
+                                )}
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
               )}
             </div>
 
