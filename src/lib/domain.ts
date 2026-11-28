@@ -488,10 +488,21 @@ export function isSpecialSession(session: {
   source?: string | null;
   facilitySlug: string;
   category: string;
+  bookingUrl?: string | null;
+  externalId?: string | null;
+  external_id?: string | null;
 }): boolean {
+  const extId = session.externalId ?? session.external_id;
+  const isFromTolPerfectMind =
+    Boolean(extId?.startsWith("perfectmind:")) ||
+    (session.source === "live" && Boolean(session.bookingUrl?.includes("tol.perfectmind.com")));
+
   return (
     session.source === "special_schedule" ||
     session.source === "schedule_footer" ||
-    (session.facilitySlug === "poirier" && session.category === "figure_buyon")
+    (session.facilitySlug === "poirier" && session.category === "figure_buyon") ||
+    (session.facilitySlug === "george-preston" &&
+      session.category === "figure_buyon" &&
+      !isFromTolPerfectMind)
   );
 }

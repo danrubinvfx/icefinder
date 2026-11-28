@@ -14,13 +14,33 @@ const VALID_ISSUE_TYPES = [
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
-    const { sessionKey, sessionTitle, facilitySlug, startTime, issueType, details, reporterEmail } = body;
-
-    // Validate incoming payload
-    if (!sessionKey || !sessionTitle || !facilitySlug || !startTime || !issueType) {
+    let body: Record<string, unknown>;
+    try {
+      body = await req.json();
+    } catch (parseErr) {
+      console.error("[api/reports] invalid JSON body:", parseErr);
       return NextResponse.json(
-        { error: "Missing required fields: sessionKey, sessionTitle, facilitySlug, startTime, and issueType are required." },
+        { error: "Invalid JSON payload." },
+        { status: 400 },
+      );
+    }
+
+    console.log("[api/reports] incoming payload:", JSON.stringify(body));
+
+    const { sessionKey, sessionTitle, facilitySlug, startTime, issueType, details, reporterEmail } = body as {
+      sessionKey?: string;
+      sessionTitle?: string;
+      facilitySlug?: string;
+      startTime?: string | number | Date;
+      issueType?: string;
+      details?: string;
+      reporterEmail?: string;
+    };
+
+    // Validate required fields
+    if (!sessionTitle || !facilitySlug || !issueType) {
+      return NextResponse.json(
+        { error: "Missing required fields: sessionTitle, facilitySlug, and issueType are required." },
         { status: 400 },
       );
     }
@@ -32,22 +52,24 @@ export async function POST(req: Request) {
       );
     }
 
-    const parsedStartTime = new Date(startTime);
+    let parsedStartTime = startTime ? new Date(startTime) : new Date();
     if (isNaN(parsedStartTime.getTime())) {
-      return NextResponse.json(
-        { error: "Invalid startTime provided." },
-        { status: 400 },
-      );
+      parsedStartTime = new Date();
     }
+
+    const resolvedSessionKey =
+      sessionKey && String(sessionKey).trim()
+        ? String(sessionKey).trim()
+        : `${String(facilitySlug).trim()}_${parsedStartTime.toISOString()}_${String(sessionTitle).trim()}`;
 
     const userAgent = req.headers.get("user-agent") || null;
 
     // Insert the report into prisma.sessionReport
     const report = await prisma.sessionReport.create({
       data: {
-        sessionKey: String(sessionKey),
-        sessionTitle: String(sessionTitle),
-        facilitySlug: String(facilitySlug),
+        sessionKey: resolvedSessionKey,
+        sessionTitle: String(sessionTitle).trim(),
+        facilitySlug: String(facilitySlug).trim(),
         startTime: parsedStartTime,
         issueType,
         details: details ? String(details).trim() : null,
@@ -79,7 +101,7 @@ export async function POST(req: Request) {
                 </tr>
                 <tr>
                   <td style="padding: 8px 0; font-weight: bold; color: #64748b;">Session:</td>
-                  <td style="padding: 8px 0;"><strong>${sessionTitle}</strong> <span style="font-size: 12px; color: #94a3b8;">(${sessionKey})</span></td>
+                  <td style="padding: 8px 0;"><strong>${sessionTitle}</strong> <span style="font-size: 12px; color: #94a3b8;">(${resolvedSessionKey})</span></td>
                 </tr>
                 <tr>
                   <td style="padding: 8px 0; font-weight: bold; color: #64748b;">Start Time:</td>
@@ -120,9 +142,11 @@ export async function POST(req: Request) {
       message: "Thank you for the report! We will investigate.",
     });
   } catch (err) {
-    console.error("[IceFinder] Issue report error:", err);
+    console.error("[api/reports]", err);
+    const message =
+      err instanceof Error ? err.message : "Failed to submit report. Please try again.";
     return NextResponse.json(
-      { error: "Failed to submit report. Please try again." },
+      { error: message },
       { status: 500 },
     );
   }

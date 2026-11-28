@@ -398,7 +398,10 @@ export const TOL_FACILITIES = ["george-preston", "aldergrove-cucc"];
 export const TOL_PERFECTMIND_WIDGET_URL =
   "https://tol.perfectmind.com/23784/Clients/BookMe4?widgetId=451eddfc-7548-4169-9d2b-35bd9ef50af6";
 
-export const TOL_PERFECTMIND_REGISTRATION_URL = TOL_PERFECTMIND_WIDGET_URL;
+export const TOL_PERFECTMIND_SKATING_CALENDAR_URL =
+  "https://tol.perfectmind.com/23784/Clients/BookMe4BookingPages/Classes?calendarId=cf49c042-3bfa-4624-bcc9-2151e004d44a&widgetId=451eddfc-7548-4169-9d2b-35bd9ef50af6&embed=False";
+
+export const TOL_PERFECTMIND_REGISTRATION_URL = TOL_PERFECTMIND_SKATING_CALENDAR_URL;
 
 export const TOL_SKATING_FALLBACK_URL =
   "https://www.tol.ca/en/parks-recreation/skating-and-stick-puck-drop-in-schedule.aspx";
@@ -430,14 +433,25 @@ export function getLangleyUrl(
         activityId?: number | string | null;
         category?: Category | string | null;
         facilitySlug?: string | null;
+        source?: string | null;
+        externalId?: string | null;
       }
     | Category
     | string
     | null,
 ): string {
-  const cat =
-    optsOrCat && typeof optsOrCat === "object" ? optsOrCat.category : optsOrCat;
-  return getTolUrl(cat);
+  if (optsOrCat && typeof optsOrCat === "object") {
+    const isClubBuyOn =
+      optsOrCat.facilitySlug === "george-preston" &&
+      optsOrCat.category === "figure_buyon" &&
+      !optsOrCat.externalId?.startsWith("perfectmind:") &&
+      optsOrCat.source !== "live";
+    if (isClubBuyOn) {
+      return TOL_SKATING_FALLBACK_URL;
+    }
+    return getTolUrl(optsOrCat.category);
+  }
+  return getTolUrl(optsOrCat);
 }
 
 // ── Planet Ice (DaySmart) ────────────────────────────────────────────────
@@ -613,6 +627,14 @@ export function resolveBookingUrl(opts: {
     (facilitySlug && (facilitySlug === "george-preston" || facilitySlug === "aldergrove-cucc")) ||
     (bookingUrl && (bookingUrl.includes("tol.perfectmind.com") || bookingUrl.includes("tol.ca") || (bookingUrl.includes("/tol/") && bookingUrl.includes("activecommunities.com"))))
   ) {
+    if (
+      facilitySlug === "george-preston" &&
+      category === "figure_buyon" &&
+      !rawExternalId?.startsWith("perfectmind:") &&
+      source !== "live"
+    ) {
+      return TOL_SKATING_FALLBACK_URL;
+    }
     return TOL_PERFECTMIND_REGISTRATION_URL;
   }
 

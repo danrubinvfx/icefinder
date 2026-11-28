@@ -90,16 +90,22 @@ export function ReportIssueModal({ session, isOpen, onClose }: ReportIssueModalP
           sessionKey: session.id,
           sessionTitle: session.rawTitle,
           facilitySlug: session.facilitySlug,
-          startTime: session.startTime,
+          startTime: new Date(session.startTime).toISOString(),
           issueType,
           details: details.trim() || undefined,
           reporterEmail: email.trim() || undefined,
         }),
       });
 
-      const data = await res.json();
+      let data: { error?: string } = {};
+      try {
+        data = await res.json();
+      } catch {
+        // Response body was not valid JSON
+      }
+
       if (!res.ok) {
-        throw new Error(data.error || "Failed to submit report.");
+        throw new Error(data.error || `Failed to submit report (HTTP ${res.status}).`);
       }
 
       setStatus("success");
@@ -270,9 +276,13 @@ export function ReportIssueModal({ session, isOpen, onClose }: ReportIssueModalP
                 </div>
 
                 {status === "error" && errorMessage && (
-                  <p className="text-xs font-medium text-rose-600">
-                    {errorMessage}
-                  </p>
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700"
+                  >
+                    <AlertTriangle className="size-4 shrink-0 text-red-600 mt-0.5" aria-hidden />
+                    <span>{errorMessage}</span>
+                  </div>
                 )}
 
                 <div className="flex items-center gap-2 pt-1">

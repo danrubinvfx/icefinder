@@ -4,7 +4,7 @@
  * Covers Richmond, Coquitlam, Delta, Surrey, and North Vancouver (NVRC) municipalities.
  * Queries the public BookMe4 calendar endpoints with polite rate-limiting.
  */
-import { fromZonedTime } from "date-fns-tz";
+import { fromZonedTime, toZonedTime } from "date-fns-tz";
 import { TIMEZONE, type FacilitySeed } from "../domain";
 import {
   cleanTitle,
@@ -22,6 +22,8 @@ import {
   RICHMOND_MINORU_CALENDAR_URL,
   SURREY_PERFECTMIND_SKATING_CALENDAR_URL,
   NVRC_DROPIN_SCHEDULES_URL,
+  TOL_PERFECTMIND_SKATING_CALENDAR_URL,
+  TOL_SKATING_FALLBACK_URL,
 } from "../links";
 import { fetchJson } from "./http";
 import type { IngestLogger, IngestWindow, NormalizedSession } from "./types";
@@ -215,6 +217,18 @@ function matchesNVFacility(loc: string, slug: string): boolean {
   }
 }
 
+function matchesLangleyFacility(loc: string, slug: string): boolean {
+  const l = loc.toLowerCase();
+  switch (slug) {
+    case "george-preston":
+      return l.includes("george preston");
+    case "aldergrove-cucc":
+      return l.includes("aldergrove");
+    default:
+      return false;
+  }
+}
+
 export async function collectPerfectMind(
   facility: FacilitySeed,
   window: IngestWindow,
@@ -273,6 +287,15 @@ export async function collectPerfectMind(
       await sleep(POLITE_FACILITY_COOLDOWN_MS);
       const allNV = await getPerfectMindClassesCached(url, calendarId, log, "NVRC All Arenas");
       classes = allNV.filter((c) => matchesNVFacility(`${c.Location ?? ""} ${c.EventName ?? ""}`, facility.slug));
+    } else if (facility.municipality === "Langley") {
+      const calendarId = "cf49c042-3bfa-4624-bcc9-2151e004d44a";
+      const url =
+        "https://tol.perfectmind.com/23784/Clients/BookMe4BookingPages/Classes?widgetId=451eddfc-7548-4169-9d2b-35bd9ef50af6";
+      await sleep(POLITE_FACILITY_COOLDOWN_MS);
+      const allTol = await getPerfectMindClassesCached(url, calendarId, log, "TOL All Arenas");
+      classes = allTol.filter((c) =>
+        matchesLangleyFacility(`${c.Location ?? ""} ${c.Facility ?? ""} ${c.EventName ?? ""}`, facility.slug),
+      );
     }
   } catch (err) {
     log.warn(`  perfectmind: sweep error for ${facility.slug} (${(err as Error).message})`);
@@ -335,6 +358,8 @@ export async function collectPerfectMind(
         ? SURREY_PERFECTMIND_SKATING_CALENDAR_URL
         : facility.municipality === "North Vancouver"
         ? NVRC_DROPIN_SCHEDULES_URL
+        : facility.municipality === "Langley"
+        ? TOL_PERFECTMIND_SKATING_CALENDAR_URL
         : resolveBookingUrl({
             category,
             bookingPlatform: facility.bookingPlatform,
@@ -381,6 +406,45 @@ export async function collectPerfectMind(
     parent.goalieSpots = gSpots;
     parent.goaliesRegistered = 0;
     parent.isGoalieFree = true;
+  }
+
+  // Club-run early-morning Figure Skating Buy-ons at George Preston (7:30 AM - 8:30 AM, $10.50)
+  // are operated via the local figure skating club (Uplifter / club check-in) and not listed on tol.perfectmind.com.
+  if (facility.slug === "george-preston") {
+    const buyOnNotes =
+      "Club-operated figure skating buy-on session (Uplifter / local figure skating club check-in). Check in with the club or arena front desk prior to stepping onto the ice. Figure skates only; prior figure skating experience required.";
+    const buyOnReqs = extractSessionRequirements(buyOnNotes, "Figure Skating Buy-on");
+    for (let t = window.from.getTime() - 86_400_000; t < window.to.getTime() + 86_400_000; t += 86_400_000) {
+      const ymd = new Date(t).toLocaleDateString("en-CA", { timeZone: TIMEZONE });
+      const dow = toZonedTime(fromZonedTime(`${ymd}T12:00:00`, TIMEZONE), TIMEZONE).getDay();
+      if (![2, 4, 6].includes(dow)) continue;
+      const startTime = fromZonedTime(`${ymd}T07:30:00`, TIMEZONE);
+      const endTime = new Date(startTime.getTime() + 60 * 60_000);
+      if (endTime <= window.from || startTime >= window.to) continue;
+      const key = sessionKey(facility.slug, startTime, "figure_buyon");
+      if (sessions.has(key)) continue;
+      sessions.set(key, {
+        facilitySlug: facility.slug,
+        rawTitle: "Figure Skating Buy-on",
+        category: "figure_buyon",
+        rink: "Main Arena",
+        startTime,
+        endTime,
+        totalSpots: 18,
+        openSpots: 12,
+        waitlistCount: 0,
+        isGoalieFree: false,
+        goalieSpots: null,
+        goaliesRegistered: null,
+        cost: 10.5,
+        bookingUrl: TOL_SKATING_FALLBACK_URL,
+        source: "special_schedule",
+        activityId: null,
+        externalId: null,
+        requirements: buyOnReqs,
+        notes: buyOnNotes,
+      });
+    }
   }
 
   return [...sessions.values()];

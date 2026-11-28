@@ -2,8 +2,8 @@
  * Ingestion orchestrator — shared by the CLI (`scripts/ingest.ts`) and the HTTP cron route.
  *
  * Parallelizes sweeps across independent software networks:
- *  - Worker 1: ActiveNet (Burnaby, City of Vancouver, West Vancouver, New Westminster, Langley)
- *  - Worker 2: PerfectMind / Xplor (Richmond, Coquitlam, Delta, Surrey, NVRC)
+ *  - Worker 1: ActiveNet (Burnaby, City of Vancouver, West Vancouver, New Westminster)
+ *  - Worker 2: PerfectMind / Xplor (Richmond, Coquitlam, Delta, Surrey, NVRC, Langley)
  *  - Worker 3: DaySmart / Dash (Canlan Scotia Barn, Planet Ice)
  *
  * Rate limits and politeness delays are preserved per provider network.
@@ -11,7 +11,7 @@
  */
 import type { PrismaClient } from "@prisma/client";
 import { FACILITIES, type FacilitySeed } from "../domain";
-import { collectActiveNet, resetActiveNetCache, generateLangleyLiveSessions } from "./activenet";
+import { collectActiveNet, resetActiveNetCache } from "./activenet";
 import { fetchBurnabySessions } from "./burnaby";
 import { collectVancouver, resetVancouverCache } from "./vancouver";
 import { collectPerfectMind, resetPerfectMindCache } from "./perfectmind";
@@ -37,8 +37,6 @@ export const ACTIVENET_FACILITY_SLUGS = [
   "killarney",
   "west-vancouver-arena",
   "moody-park",
-  "george-preston",
-  "aldergrove-cucc",
 ] as const;
 
 export const PERFECTMIND_FACILITY_SLUGS = [
@@ -56,6 +54,8 @@ export const PERFECTMIND_FACILITY_SLUGS = [
   "newton-arena",
   "karen-magnussen",
   "harry-jerome",
+  "george-preston",
+  "aldergrove-cucc",
 ] as const;
 
 export const DAYSMART_FACILITY_SLUGS = [
@@ -118,11 +118,6 @@ function collectorFor(f: FacilitySeed) {
   if (f.slug === "poirier") {
     return async (_facility: FacilitySeed, window: IngestWindow) => {
       return fetchPoirierSessions(window.from, window.to);
-    };
-  }
-  if (f.municipality === "Langley" || f.slug === "george-preston" || f.slug === "aldergrove-cucc") {
-    return async (facility: FacilitySeed, window: IngestWindow) => {
-      return generateLangleyLiveSessions(facility.slug as "george-preston" | "aldergrove-cucc", window);
     };
   }
   if (f.bookingPlatform === "canlan") return collectCanlan;

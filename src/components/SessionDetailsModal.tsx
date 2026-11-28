@@ -222,7 +222,11 @@ export function SessionDetailsModal({ session, isOpen, onClose }: SessionDetails
                   <div>
                     <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">💵 Admission</p>
                     <p className="font-bold text-slate-900">
-                      {session.cost !== null ? `$${session.cost.toFixed(2)} / session (Coaches Free)` : "$9.00 / session (Coaches Free)"}
+                      {session.facilitySlug === "george-preston"
+                        ? `${session.cost !== null ? `$${session.cost.toFixed(2)}` : "$10.50"} / session`
+                        : session.cost !== null
+                        ? `$${session.cost.toFixed(2)} / session (Coaches Free)`
+                        : "$9.00 / session (Coaches Free)"}
                     </p>
                   </div>
                 </div>
@@ -241,7 +245,9 @@ export function SessionDetailsModal({ session, isOpen, onClose }: SessionDetails
                   <div>
                     <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">⛸️ Restrictions</p>
                     <p className="text-xs font-semibold text-slate-800 leading-snug">
-                      Figure skates only; prior figure skating / StarSkate experience required.
+                      {session.facilitySlug === "george-preston"
+                        ? "Figure Skates Only • Prior Experience Required."
+                        : "Figure skates only; prior figure skating / StarSkate experience required."}
                     </p>
                   </div>
                 </div>
@@ -254,7 +260,9 @@ export function SessionDetailsModal({ session, isOpen, onClose }: SessionDetails
                   Why It’s Not on WebReg / PerfectMind
                 </h4>
                 <p className="text-xs leading-relaxed text-slate-600">
-                  Figure skating buy-ons at Poirier are operated under Coquitlam Skating Club guidelines. Payment is handled directly at the rink front desk or club skate office prior to stepping onto the ice. Online municipal pre-booking is not available through Coquitlam&apos;s portal.
+                  {session.facilitySlug === "george-preston"
+                    ? "Early-morning figure skating buy-ons at George Preston are operated through the local figure skating club (Uplifter / club check-in) rather than Township of Langley's PerfectMind portal. Check in with the club or arena front desk prior to stepping onto the ice ($10.50 fee, Figure Skates Only, Prior Experience Required)."
+                    : "Figure skating buy-ons at Poirier are operated under Coquitlam Skating Club guidelines. Payment is handled directly at the rink front desk or club skate office prior to stepping onto the ice. Online municipal pre-booking is not available through Coquitlam's portal."}
                 </p>
               </div>
 

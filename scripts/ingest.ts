@@ -3,8 +3,8 @@
  * IceFinder ingestion CLI — Multi-municipality sweep across Metro Vancouver.
  *
  * Parallelizes sweeps across independent software networks:
- *  - Worker 1: ActiveNet (Burnaby, City of Vancouver, West Vancouver, New Westminster, Langley)
- *  - Worker 2: PerfectMind / Xplor (Richmond, Coquitlam, Delta, Surrey, NVRC)
+ *  - Worker 1: ActiveNet (Burnaby, City of Vancouver, West Vancouver, New Westminster)
+ *  - Worker 2: PerfectMind / Xplor (Richmond, Coquitlam, Delta, Surrey, NVRC, Langley)
  *  - Worker 3: DaySmart / Dash (Canlan Scotia Barn, Planet Ice)
  *
  *   npx tsx scripts/ingest.ts                 # live, with per-rink fallback (default)
@@ -181,7 +181,13 @@ async function sanitizeAllDatabaseRows(prismaClient: PrismaClient) {
         : s.facility.municipality === "New Westminster" || s.facility.slug === "moody-park"
         ? getNewWestminsterUrl(s.activityId)
         : s.facility.municipality === "Langley" || s.facility.slug === "george-preston" || s.facility.slug === "aldergrove-cucc"
-        ? getLangleyUrl({ activityId: s.activityId, category: s.category as Category, facilitySlug: s.facility.slug })
+        ? getLangleyUrl({
+            activityId: s.activityId,
+            category: s.category as Category,
+            facilitySlug: s.facility.slug,
+            source: s.source,
+            externalId: s.externalId,
+          })
         : resolveBookingUrl({
             bookingUrl: s.bookingUrl,
             category: s.category as Category,
