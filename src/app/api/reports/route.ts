@@ -80,14 +80,18 @@ export async function POST(req: Request) {
     });
 
     // Send instant notification email using Resend (non-blocking try/catch)
+    const FALLBACK_FROM_EMAIL = "IceFinder System <onboarding@resend.dev>";
     try {
       const resendApiKey = process.env.RESEND_API_KEY;
-      if (resendApiKey) {
+      if (!resendApiKey) {
+        console.error("[api/reports] Missing RESEND_API_KEY");
+      } else {
         const resend = new Resend(resendApiKey);
-        const fromAddress = process.env.RESEND_FROM_EMAIL || "IceFinder System <onboarding@resend.dev>";
+        const configuredFrom = process.env.RESEND_FROM_EMAIL?.trim();
+        const fromAddress = configuredFrom || FALLBACK_FROM_EMAIL;
         const submissionTimestamp = new Date().toISOString();
 
-        await resend.emails.send({
+        const emailPayload = {
           from: fromAddress,
           to: "danielrubin76@gmail.com",
           subject: `⚠️ Session Issue Reported: [${facilitySlug}] ${sessionTitle}`,
@@ -129,12 +133,28 @@ export async function POST(req: Request) {
               </div>
             </div>
           `,
-        });
-      } else {
-        console.warn("[IceFinder] RESEND_API_KEY is not set. Issue report email skipped.");
+        };
+
+        const { data, error } = await resend.emails.send(emailPayload);
+        if (error) {
+          console.error("[api/reports] Resend error:", error);
+          if (fromAddress !== FALLBACK_FROM_EMAIL) {
+            const fallback = await resend.emails.send({
+              ...emailPayload,
+              from: FALLBACK_FROM_EMAIL,
+            });
+            if (fallback.error) {
+              console.error("[api/reports] Resend fallback error:", fallback.error);
+            } else {
+              console.log("[api/reports] Resend fallback email sent:", fallback.data?.id);
+            }
+          }
+        } else {
+          console.log("[api/reports] Resend email sent:", data?.id);
+        }
       }
     } catch (emailErr) {
-      console.error("[IceFinder] Resend notification failed (non-blocking):", emailErr);
+      console.error("[api/reports] Resend notification failed (non-blocking):", emailErr);
     }
 
     return NextResponse.json({
