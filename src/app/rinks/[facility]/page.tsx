@@ -65,6 +65,24 @@ function getRinkMetadata(
   facility: { name: string; aliases?: string[] },
   municipality: string
 ): { title: string; description: string } {
+  if (facilitySlug === "cloverdale-ice") {
+    const vancouverMonth = Number(
+      new Intl.DateTimeFormat("en-CA", {
+        timeZone: "America/Vancouver",
+        month: "numeric",
+      }).format(new Date())
+    );
+    const isWinterIcePalaceSeason =
+      vancouverMonth === 11 || vancouverMonth === 12 || vancouverMonth === 1;
+    if (isWinterIcePalaceSeason) {
+      return {
+        title: `${facility.name} Skating Schedule & Drop-In Times | IceFinder`,
+        description:
+          "Live public skate, Winter Ice Palace (Dec 12 – Jan 3), stick & puck, and drop-in hockey times at Cloverdale Arena & Sport Complex in Surrey, BC.",
+      };
+    }
+  }
+
   const override = RINK_METADATA_OVERRIDES[facilitySlug];
   if (override) {
     return override;

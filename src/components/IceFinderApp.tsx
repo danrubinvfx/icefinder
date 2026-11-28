@@ -8,11 +8,14 @@ import {
   CATEGORIES,
   CATEGORY_LABELS,
   MUNICIPALITIES,
+  WINTER_ICE_PALACE_END,
+  WINTER_ICE_PALACE_START,
   matchesMunicipalityFilter,
   municipalityToTab,
   type Category,
   type Municipality,
 } from "@/lib/domain";
+import { SURREY_PERFECTMIND_SKATING_CALENDAR_URL } from "@/lib/links";
 import type { FeedPayload, SessionDTO } from "@/lib/queries";
 import type { SkateSharpeningInfo } from "@/lib/facilities";
 import {
@@ -781,6 +784,48 @@ export function IceFinderApp({
               </p>
             )}
           </header>
+        )}
+
+        {(facility === "cloverdale-ice" ||
+          (municipality === "Surrey" &&
+            (effectiveDays.some((d) => d >= WINTER_ICE_PALACE_START && d <= WINTER_ICE_PALACE_END) ||
+              (today >= WINTER_ICE_PALACE_START && today <= WINTER_ICE_PALACE_END)))) && (
+          <section
+            aria-label="Winter Ice Palace Spotlight"
+            className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-rose-50/70 p-5 shadow-xs space-y-3"
+          >
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="space-y-1.5">
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-emerald-900 ring-1 ring-emerald-300/80">
+                  27th Annual Holiday Event
+                </div>
+                <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-slate-900">
+                  🎄 Winter Ice Palace at Cloverdale Arena (Dec 12, 2026 – Jan 3, 2027)
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                  90-minute festive indoor sessions with lights &amp; music. Admission $5.25 (free with Surrey Annual Rec Pass). Sign-up opens 72 hours in advance and closes 1 hour before start time; no waitlist. Skate rentals $3.75, helmets $2.00 (mandatory for ages 12 &amp; under). Closed Dec 13–15 &amp; Dec 25.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <a
+                  href={SURREY_PERFECTMIND_SKATING_CALENDAR_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                >
+                  <span>Book Spot on Surrey Site ↗</span>
+                </a>
+                <a
+                  href="tel:6045015100"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-slate-800 ring-1 ring-slate-300 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                  aria-label="Call City of Surrey booking at 604-501-5100"
+                >
+                  <Phone className="size-3.5 text-emerald-700" aria-hidden />
+                  <span>604-501-5100</span>
+                </a>
+              </div>
+            </div>
+          </section>
         )}
 
         {/* Mobile Sticky Weekend / Quick Filter Ribbon */}

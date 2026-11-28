@@ -533,3 +533,119 @@ export function isSpecialSession(session: {
       !isFromTolPerfectMind)
   );
 }
+
+// ── 27th Annual Winter Ice Palace (Cloverdale Arena, Dec 12, 2026 – Jan 3, 2027) ──
+
+export const WINTER_ICE_PALACE_TAG = "Winter Ice Palace";
+export const WINTER_ICE_PALACE_START = "2026-12-12";
+export const WINTER_ICE_PALACE_END = "2027-01-03";
+export const WINTER_ICE_PALACE_CLOSED_DATES = new Set([
+  "2026-12-13",
+  "2026-12-14",
+  "2026-12-15",
+  "2026-12-25",
+]);
+
+export const WINTER_ICE_PALACE_THEMES = [
+  "🎅 Santa Skate",
+  "🧝 Elf Hunt Theme Skate",
+  "🧥 Ugly Sweater Skate",
+  "🏒 Junior Hockey Fan Skate",
+  "🎆 New Year's Eve Skate",
+  "✨ Disney Theme Skate",
+] as const;
+
+export function getVancouverYmd(date: Date | string): string {
+  const d = typeof date === "string" ? new Date(date) : date;
+  if (Number.isNaN(d.getTime())) return "";
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: TIMEZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(d);
+}
+
+function getVancouverHm(date: Date | string): string {
+  const d = typeof date === "string" ? new Date(date) : date;
+  if (Number.isNaN(d.getTime())) return "";
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: TIMEZONE,
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(d);
+  const hour = parts.find((p) => p.type === "hour")?.value ?? "";
+  const minute = parts.find((p) => p.type === "minute")?.value ?? "";
+  return `${hour}:${minute}`;
+}
+
+export function isWinterIcePalaceDate(date: Date | string): boolean {
+  const ymd = getVancouverYmd(date);
+  if (!ymd) return false;
+  return (
+    ymd >= WINTER_ICE_PALACE_START &&
+    ymd <= WINTER_ICE_PALACE_END &&
+    !WINTER_ICE_PALACE_CLOSED_DATES.has(ymd)
+  );
+}
+
+export function isWinterIcePalaceSession(session: {
+  facilitySlug: string;
+  startTime: Date | string;
+  category?: string;
+  rawTitle?: string | null;
+  requirements?: string[] | null;
+  isWinterIcePalace?: boolean;
+}): boolean {
+  if (session.isWinterIcePalace) return true;
+  if (session.facilitySlug !== "cloverdale-ice") return false;
+  if (session.requirements?.includes(WINTER_ICE_PALACE_TAG)) return true;
+  if (!isWinterIcePalaceDate(session.startTime)) return false;
+
+  const title = session.rawTitle ?? "";
+  return (
+    session.category === "public_skate" ||
+    /winter\s*ice\s*palace|public\s*skat|theme\s*skat|santa\s*skat|elf\s*hunt|ugly\s*sweater|junior\s*hockey|new\s*year|disney/i.test(
+      title,
+    )
+  );
+}
+
+export function getWinterIcePalaceTheme(session: {
+  facilitySlug: string;
+  startTime: Date | string;
+  category?: string;
+  rawTitle?: string | null;
+  requirements?: string[] | null;
+  isWinterIcePalace?: boolean;
+}): string | null {
+  if (!isWinterIcePalaceSession(session)) return null;
+
+  const reqMatch = session.requirements?.find((r) =>
+    (WINTER_ICE_PALACE_THEMES as readonly string[]).includes(r),
+  );
+  if (reqMatch) return reqMatch;
+
+  const title = session.rawTitle ?? "";
+  if (/santa\s*skat/i.test(title)) return "🎅 Santa Skate";
+  if (/elf\s*hunt/i.test(title)) return "🧝 Elf Hunt Theme Skate";
+  if (/ugly\s*sweater/i.test(title)) return "🧥 Ugly Sweater Skate";
+  if (/junior\s*hockey/i.test(title)) return "🏒 Junior Hockey Fan Skate";
+  if (/new\s*year/i.test(title)) return "🎆 New Year's Eve Skate";
+  if (/disney/i.test(title)) return "✨ Disney Theme Skate";
+
+  const ymd = getVancouverYmd(session.startTime);
+  const hm = getVancouverHm(session.startTime);
+
+  if (ymd === "2026-12-19" && (hm === "13:30" || hm === "15:30" || hm === "17:30")) {
+    return "🎅 Santa Skate";
+  }
+  if (ymd === "2026-12-21") return "🧝 Elf Hunt Theme Skate";
+  if (ymd === "2026-12-24") return "🧥 Ugly Sweater Skate";
+  if (ymd === "2026-12-28") return "🏒 Junior Hockey Fan Skate";
+  if (ymd === "2026-12-31" && hm === "15:30") return "🎆 New Year's Eve Skate";
+  if (ymd === "2027-01-02") return "✨ Disney Theme Skate";
+
+  return null;
+}

@@ -5,7 +5,13 @@
  * Queries the public BookMe4 calendar endpoints with polite rate-limiting.
  */
 import { fromZonedTime, toZonedTime } from "date-fns-tz";
-import { TIMEZONE, type FacilitySeed } from "../domain";
+import {
+  TIMEZONE,
+  WINTER_ICE_PALACE_TAG,
+  getWinterIcePalaceTheme,
+  isWinterIcePalaceSession,
+  type FacilitySeed,
+} from "../domain";
 import {
   cleanTitle,
   extractSessionRequirements,
@@ -373,12 +379,36 @@ export async function collectPerfectMind(
     const rink = c.Facility?.replace(/^registered visits\s*-\s*/i, "").trim() || null;
     const rawDesc =
       c.Details ?? c.Description ?? c.Notes ?? c.ExtraDetails ?? c.description ?? c.notes ?? c.extraDetails ?? null;
+    const rawTitle = cleanTitle(c.EventName);
     const notes = sanitizeSessionNotes(rawDesc);
     const requirements = extractSessionRequirements(rawDesc, c.EventName);
+    if (
+      isWinterIcePalaceSession({
+        facilitySlug: facility.slug,
+        startTime,
+        category,
+        rawTitle,
+        requirements,
+      })
+    ) {
+      if (!requirements.includes(WINTER_ICE_PALACE_TAG)) {
+        requirements.push(WINTER_ICE_PALACE_TAG);
+      }
+      const themeTag = getWinterIcePalaceTheme({
+        facilitySlug: facility.slug,
+        startTime,
+        category,
+        rawTitle,
+        requirements,
+      });
+      if (themeTag && !requirements.includes(themeTag)) {
+        requirements.push(themeTag);
+      }
+    }
 
     sessions.set(key, {
       facilitySlug: facility.slug,
-      rawTitle: cleanTitle(c.EventName),
+      rawTitle,
       category,
       rink,
       startTime,

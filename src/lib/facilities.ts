@@ -382,11 +382,12 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     slug: 'cloverdale-ice',
     name: 'Cloverdale Sport & Ice Complex',
     municipality: 'Surrey',
+    address: '6090 176 St, Surrey, BC',
     phone: '(604) 598-7960',
     scheduleUrl: 'https://cityofsurrey.perfectmind.com/23615/Clients/BookMe4BookingPages/Classes?calendarId=5b599b6d-d54f-43c1-b86a-e962d9bf107b&widgetId=b4059e75-9755-401f-a7b5-d7c75361420d&embed=False',
     lat: 49.1177,
     lng: -122.7302,
-    aliases: [],
+    aliases: ['Winter Ice Palace', 'Cloverdale Arena', 'The Barn'],
   },
   'south-surrey': {
     slug: 'south-surrey',

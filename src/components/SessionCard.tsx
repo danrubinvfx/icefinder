@@ -16,7 +16,15 @@ import {
   Flag,
   Share,
 } from "lucide-react";
-import { CATEGORY_SHORT, isSpecialSession, type Category } from "@/lib/domain";
+import {
+  CATEGORY_SHORT,
+  WINTER_ICE_PALACE_TAG,
+  WINTER_ICE_PALACE_THEMES,
+  getWinterIcePalaceTheme,
+  isSpecialSession,
+  isWinterIcePalaceSession,
+  type Category,
+} from "@/lib/domain";
 import { FACILITY_CONTACTS } from "@/lib/facilities";
 import { extractSessionRequirements, sanitizeSessionNotes } from "@/lib/normalize";
 import { formatTimeRange } from "@/lib/time";
@@ -86,12 +94,14 @@ export function CapacityChip({ s }: { s: SessionDTO }) {
       </span>
     );
   }
+  const isWinterIcePalace = isWinterIcePalaceSession(s);
   const isWalkIn =
-    s.category === "public_skate" ||
-    Boolean(s.is_walkin) ||
-    s.source === "schedule" ||
-    (s.requirements && s.requirements.includes("Lap Skate / Conditioning")) ||
-    /lap\s*skat/i.test(s.rawTitle);
+    !isWinterIcePalace &&
+    (s.category === "public_skate" ||
+      Boolean(s.is_walkin) ||
+      s.source === "schedule" ||
+      (s.requirements && s.requirements.includes("Lap Skate / Conditioning")) ||
+      /lap\s*skat/i.test(s.rawTitle));
   if (isWalkIn) {
     return (
       <span
@@ -164,17 +174,21 @@ export function SessionCard({ s, relUpdated }: { s: SessionDTO; relUpdated: stri
   const style = CATEGORY_STYLE[s.category];
   const isOutdoor = Boolean(FACILITY_CONTACTS[s.facilitySlug]?.isOutdoor);
   const isSpecial = isSpecialSession(s);
+  const isWinterIcePalace = isWinterIcePalaceSession(s);
   const isWalkIn =
-    s.category === "public_skate" ||
-    Boolean(s.is_walkin) ||
-    s.source === "schedule" ||
-    (s.requirements && s.requirements.includes("Lap Skate / Conditioning")) ||
-    /lap\s*skat/i.test(s.rawTitle);
+    !isWinterIcePalace &&
+    (s.category === "public_skate" ||
+      Boolean(s.is_walkin) ||
+      s.source === "schedule" ||
+      (s.requirements && s.requirements.includes("Lap Skate / Conditioning")) ||
+      /lap\s*skat/i.test(s.rawTitle));
   const isReservable =
     !isWalkIn &&
-    (s.category === "hockey_dropin" ||
+    (isWinterIcePalace ||
+      s.category === "hockey_dropin" ||
       s.category === "stick_and_puck" ||
       s.category === "figure_buyon");
+  const winterTheme = getWinterIcePalaceTheme(s);
   const full = isReservable && s.source !== "schedule" && s.openSpots <= 0;
   const needsGoalie = goalieNeeded(s);
   const isFreeGoalie = goalieFree(s);
@@ -190,15 +204,20 @@ export function SessionCard({ s, relUpdated }: { s: SessionDTO; relUpdated: stri
     coachPolicy === true &&
     (requirements.includes("Coaches Free") ||
       /\bcoaches?\s*(?:are\s*)?free\b/i.test(`${s.rawTitle}\n${cleanNotes ?? ""}`));
+  const filteredRequirements = requirements.filter(
+    (req) =>
+      req !== WINTER_ICE_PALACE_TAG &&
+      !(WINTER_ICE_PALACE_THEMES as readonly string[]).includes(req),
+  );
   const displayRequirements =
     coachPolicy !== null
-      ? requirements.filter(
+      ? filteredRequirements.filter(
           (req) =>
             req !== "Coaches Free" &&
             req !== "Coaches Allowed" &&
             req !== "No Coaches Allowed",
         )
-      : requirements;
+      : filteredRequirements;
   const hasNotesOrReqs = Boolean(cleanNotes) || requirements.length > 0;
 
   const cta =
@@ -236,6 +255,8 @@ export function SessionCard({ s, relUpdated }: { s: SessionDTO; relUpdated: stri
             ? "ring-2 ring-emerald-500/80 hover:ring-emerald-500"
             : isSpecial
             ? "ring-amber-300/80 hover:ring-amber-400"
+            : isWinterIcePalace
+            ? "ring-emerald-300/80 hover:ring-emerald-400"
             : "ring-slate-200"
         }`}
       >
@@ -259,6 +280,16 @@ export function SessionCard({ s, relUpdated }: { s: SessionDTO; relUpdated: stri
               {isOutdoor && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-sky-50 to-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 ring-1 ring-sky-200/90">
                   <span aria-hidden>❄️</span> Outdoor · Seasonal
+                </span>
+              )}
+              {isWinterIcePalace && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800 ring-1 ring-emerald-300/90 shadow-2xs">
+                  <span aria-hidden>🎄</span> Winter Ice Palace
+                </span>
+              )}
+              {winterTheme && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-bold text-rose-800 ring-1 ring-rose-300/90 shadow-2xs">
+                  {winterTheme}
                 </span>
               )}
               {divisionChips.map((chip) => (
@@ -324,7 +355,11 @@ export function SessionCard({ s, relUpdated }: { s: SessionDTO; relUpdated: stri
             </div>
             <div className="flex items-center gap-2">
               <h3 className="truncate text-sm font-medium text-slate-700" title={s.rawTitle}>
-                {s.category === "public_skate" ? `Public Skate – ${s.facilityName}` : s.rawTitle}
+                {isWinterIcePalace
+                  ? s.rawTitle
+                  : s.category === "public_skate"
+                  ? `Public Skate – ${s.facilityName}`
+                  : s.rawTitle}
               </h3>
               {hasNotesOrReqs && !isWalkIn && (
                 <button
@@ -417,6 +452,10 @@ export function SessionCard({ s, relUpdated }: { s: SessionDTO; relUpdated: stri
                   </Link>
                 )}
               </div>
+            ) : isWinterIcePalace ? (
+              <p className="text-xs font-medium text-emerald-800">
+                72-hr advance online registration required ($5.25/person; free with Surrey Annual Pass). Skate rentals $3.75 · Helmets $2.00 (mandatory 12 &amp; under).
+              </p>
             ) : null}
           </div>
 
