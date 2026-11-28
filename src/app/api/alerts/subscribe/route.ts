@@ -41,6 +41,7 @@ export async function POST(req: Request) {
         sessionKey,
         status: "pending",
       },
+      select: { id: true },
     });
 
     if (!existing) {

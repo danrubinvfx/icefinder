@@ -625,6 +625,7 @@ export async function upsertLangleySessions(
 
     const facility = await prismaClient.facility.findUnique({
       where: { slug: s.facilitySlug },
+      select: { id: true },
     });
     if (!facility) continue;
 

@@ -93,7 +93,25 @@ async function seedAllFacilities(prismaClient: PrismaClient) {
 
 async function sanitizeAllDatabaseRows(prismaClient: PrismaClient) {
   const sessions = await prismaClient.iceSession.findMany({
-    include: { facility: true },
+    select: {
+      id: true,
+      category: true,
+      startTime: true,
+      bookingUrl: true,
+      activityId: true,
+      externalId: true,
+      source: true,
+      notes: true,
+      rawTitle: true,
+      requirements: true,
+      facility: {
+        select: {
+          slug: true,
+          municipality: true,
+          bookingPlatform: true,
+        },
+      },
+    },
   });
 
   let updatedCount = 0;

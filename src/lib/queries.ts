@@ -1,4 +1,5 @@
 import "server-only";
+import { unstable_cache } from "next/cache";
 import { prisma } from "./db";
 import { FACILITIES, FACILITY_SHORT_NAME, type Category } from "./domain";
 import { mockSessionsFor, publicSkateScheduleFor } from "./ingest/mock";
@@ -153,88 +154,145 @@ export function getFallbackFeed(now = Date.now()): FeedPayload {
   };
 }
 
+const getCachedDbFeed = unstable_cache(
+  async (): Promise<FeedPayload | null> => {
+    const now = Date.now();
+    const [rows, facilities, lastRun] = await Promise.all([
+      prisma.iceSession.findMany({
+        where: { endTime: { gte: new Date(now) }, startTime: { lt: new Date(now + 15 * 86_400_000) } },
+        select: {
+          id: true,
+          rawTitle: true,
+          category: true,
+          rink: true,
+          startTime: true,
+          endTime: true,
+          totalSpots: true,
+          openSpots: true,
+          waitlistCount: true,
+          isGoalieFree: true,
+          goalieSpots: true,
+          goaliesRegistered: true,
+          cost: true,
+          bookingUrl: true,
+          activityId: true,
+          externalId: true,
+          source: true,
+          requirements: true,
+          notes: true,
+          updatedAt: true,
+          facility: {
+            select: {
+              slug: true,
+              name: true,
+              municipality: true,
+              bookingPlatform: true,
+            },
+          },
+        },
+        orderBy: [{ startTime: "asc" }, { facilityId: "asc" }],
+      }),
+      prisma.facility.findMany({
+        select: {
+          slug: true,
+          name: true,
+          municipality: true,
+          address: true,
+          lat: true,
+          lng: true,
+        },
+        orderBy: { name: "asc" },
+      }),
+      prisma.syncRun.findFirst({
+        where: { finishedAt: { not: null } },
+        select: { finishedAt: true, status: true },
+        orderBy: { finishedAt: "desc" },
+      }),
+    ]);
+
+    if (rows.length === 0 || facilities.length === 0) {
+      return null;
+    }
+
+    const sortedRows = [...rows].sort((a, b) => {
+      const diff = a.startTime.getTime() - b.startTime.getTime();
+      if (diff !== 0) return diff;
+      const prioA = a.category === "figure_buyon" ? 0 : 1;
+      const prioB = b.category === "figure_buyon" ? 0 : 1;
+      return prioA - prioB;
+    });
+
+    return {
+      sessions: sortedRows.map((r) => ({
+        id: r.id,
+        facilitySlug: r.facility.slug,
+        facilityName: r.facility.name,
+        facilityShort: FACILITY_SHORT_NAME[r.facility.slug] ?? r.facility.name,
+        municipality: r.facility.municipality,
+        bookingPlatform: r.facility.bookingPlatform,
+        rawTitle: r.rawTitle,
+        category: r.category as Category,
+        rink: r.rink,
+        startTime: r.startTime.toISOString(),
+        endTime: r.endTime.toISOString(),
+        totalSpots: r.totalSpots,
+        openSpots: r.openSpots,
+        waitlistCount: r.waitlistCount,
+        isGoalieFree: r.isGoalieFree,
+        goalieSpots: r.goalieSpots,
+        goaliesRegistered: r.goaliesRegistered,
+        cost: r.cost,
+        bookingUrl: resolveBookingUrl({
+          bookingUrl: r.bookingUrl,
+          category: r.category as Category,
+          bookingPlatform: r.facility.bookingPlatform,
+          activityId: r.activityId,
+          externalId: r.externalId,
+          facilitySlug: r.facility.slug,
+          municipality: r.facility.municipality,
+          source: r.source,
+          rawTitle: r.rawTitle,
+        }),
+        source: r.source,
+        is_walkin:
+          (r.category as Category) === "public_skate" ||
+          r.source === "schedule" ||
+          r.source === "special_schedule" ||
+          r.source === "schedule_footer" ||
+          (r.facility.slug === "poirier" && r.category === "figure_buyon") ||
+          (r.requirements && r.requirements.includes("Lap Skate / Conditioning")) ||
+          /lap\s*skat/i.test(r.rawTitle),
+        activityId: r.activityId ?? null,
+        externalId: r.externalId,
+        external_id: r.externalId,
+        requirements: r.requirements ?? [],
+        notes: r.notes ?? null,
+        updatedAt: r.updatedAt.toISOString(),
+      })),
+      facilities: facilities.map((f) => ({
+        slug: f.slug,
+        name: f.name,
+        shortName: FACILITY_SHORT_NAME[f.slug] ?? f.name,
+        municipality: f.municipality,
+        address: f.address,
+        lat: f.lat,
+        lng: f.lng,
+      })),
+      lastSync: lastRun?.finishedAt ? { at: lastRun.finishedAt.toISOString(), status: lastRun.status } : null,
+      generatedAt: new Date(now).toISOString(),
+    };
+  },
+  ["icefinder-feed"],
+  { revalidate: 300 },
+);
+
 export async function getFeed(): Promise<FeedPayload> {
   const now = Date.now();
 
   try {
-    const [rows, facilities, lastRun] = await Promise.all([
-      prisma.iceSession.findMany({
-        where: { endTime: { gte: new Date(now) }, startTime: { lt: new Date(now + 15 * 86_400_000) } },
-        include: { facility: true },
-        orderBy: [{ startTime: "asc" }, { facilityId: "asc" }],
-      }),
-      prisma.facility.findMany({ orderBy: { name: "asc" } }),
-      prisma.syncRun.findFirst({ where: { finishedAt: { not: null } }, orderBy: { finishedAt: "desc" } }),
-    ]);
-
-    // If database returned data, use it
-    if (rows.length > 0 && facilities.length > 0) {
-      const sortedRows = [...rows].sort((a, b) => {
-        const diff = a.startTime.getTime() - b.startTime.getTime();
-        if (diff !== 0) return diff;
-        const prioA = a.category === "figure_buyon" ? 0 : 1;
-        const prioB = b.category === "figure_buyon" ? 0 : 1;
-        return prioA - prioB;
-      });
-      return {
-        sessions: sortedRows.map((r) => ({
-          id: r.id,
-          facilitySlug: r.facility.slug,
-          facilityName: r.facility.name,
-          facilityShort: FACILITY_SHORT_NAME[r.facility.slug] ?? r.facility.name,
-          municipality: r.facility.municipality,
-          bookingPlatform: r.facility.bookingPlatform,
-          rawTitle: r.rawTitle,
-          category: r.category as Category,
-          rink: r.rink,
-          startTime: r.startTime.toISOString(),
-          endTime: r.endTime.toISOString(),
-          totalSpots: r.totalSpots,
-          openSpots: r.openSpots,
-          waitlistCount: r.waitlistCount,
-          isGoalieFree: r.isGoalieFree,
-          goalieSpots: r.goalieSpots,
-          goaliesRegistered: r.goaliesRegistered,
-          cost: r.cost,
-          bookingUrl: resolveBookingUrl({
-            bookingUrl: r.bookingUrl,
-            category: r.category as Category,
-            bookingPlatform: r.facility.bookingPlatform,
-            activityId: r.activityId,
-            externalId: r.externalId,
-            facilitySlug: r.facility.slug,
-            municipality: r.facility.municipality,
-            source: r.source,
-            rawTitle: r.rawTitle,
-          }),
-          source: r.source,
-          is_walkin:
-            (r.category as Category) === "public_skate" ||
-            r.source === "schedule" ||
-            r.source === "special_schedule" ||
-            r.source === "schedule_footer" ||
-            (r.facility.slug === "poirier" && r.category === "figure_buyon") ||
-            (r.requirements && r.requirements.includes("Lap Skate / Conditioning")) ||
-            /lap\s*skat/i.test(r.rawTitle),
-          activityId: r.activityId ?? null,
-          externalId: r.externalId,
-          external_id: r.externalId,
-          requirements: r.requirements ?? [],
-          notes: r.notes ?? null,
-          updatedAt: r.updatedAt.toISOString(),
-        })),
-        facilities: facilities.map((f) => ({
-          slug: f.slug,
-          name: f.name,
-          shortName: FACILITY_SHORT_NAME[f.slug] ?? f.name,
-          municipality: f.municipality,
-          address: f.address,
-          lat: f.lat,
-          lng: f.lng,
-        })),
-        lastSync: lastRun?.finishedAt ? { at: lastRun.finishedAt.toISOString(), status: lastRun.status } : null,
-        generatedAt: new Date(now).toISOString(),
-      };
+    const cached = await getCachedDbFeed();
+    if (cached) {
+      return cached;
     }
 
     // Database connected but tables are empty (unseeded) -> fallback to pre-seeded dataset

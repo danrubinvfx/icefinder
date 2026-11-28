@@ -11,6 +11,7 @@ export async function POST() {
   try {
     const lastRun = await prisma.syncRun.findFirst({
       where: { status: "ok" },
+      select: { finishedAt: true },
       orderBy: { finishedAt: "desc" },
     });
 

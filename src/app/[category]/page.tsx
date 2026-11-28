@@ -7,7 +7,7 @@ import { buildSportsEventSchema } from "@/lib/schema";
 import { formatDayHeading, formatTimeRange } from "@/lib/time";
 import { hasGoalieNeeded, isGoalieFree } from "@/lib/sessions";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 export const dynamicParams = true;
 
 const VALID_CATEGORIES: Record<

@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { IceFinderApp } from "@/components/IceFinderApp";
 import { getFeed } from "@/lib/queries";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 async function FeedContent() {
   const feed = await getFeed();

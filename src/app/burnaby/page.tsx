@@ -3,6 +3,8 @@ import MunicipalityPage, {
   generateMetadata as generateMunicipalityMetadata,
 } from "../city/[municipality]/page";
 
+export const revalidate = 300;
+
 interface PageProps {
   searchParams?: Promise<{ category?: string; [key: string]: string | string[] | undefined }>;
 }

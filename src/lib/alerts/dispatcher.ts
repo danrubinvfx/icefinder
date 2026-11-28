@@ -37,6 +37,14 @@ export async function checkAndDispatchAlerts(
           sessionKey: session.sessionKey,
           status: "pending",
         },
+        select: {
+          id: true,
+          email: true,
+          sessionTitle: true,
+          facilityName: true,
+          startTime: true,
+          bookingUrl: true,
+        },
       });
 
       if (pendingSubscriptions.length === 0) continue;
