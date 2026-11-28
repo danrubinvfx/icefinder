@@ -1,3 +1,14 @@
+export interface SkateSharpeningInfo {
+  type: 'pro-shop' | 'counter' | 'none';
+  label: string;
+  hoursNote: string;
+  nearestShop?: {
+    name: string;
+    distanceNote: string;
+    hoursNote: string;
+  };
+}
+
 export interface FacilityContact {
   slug: string;
   name: string;
@@ -7,6 +18,7 @@ export interface FacilityContact {
   lat: number;
   lng: number;
   aliases?: string[];
+  sharpening?: SkateSharpeningInfo;
 }
 
 export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
@@ -20,6 +32,16 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     lat: 49.2186,
     lng: -122.9452,
     aliases: ['Rosemary Brown Arena', 'Rosemary Brown Rink'],
+    sharpening: {
+      type: 'counter',
+      label: 'Rental Counter (Session Hours)',
+      hoursNote: 'Available during scheduled public skate windows; call (604) 297-4522 ahead for evening/weekday availability.',
+      nearestShop: {
+        name: 'The Hockey Shop (Surrey)',
+        distanceNote: '12 min drive via Pattullo/17',
+        hoursNote: 'Mon–Fri 10:00 AM – 8:00 PM, Sat 9:30 AM – 6:00 PM, Sun 11:00 AM – 5:00 PM',
+      },
+    },
   },
   'kensington': {
     slug: 'kensington',
@@ -30,6 +52,16 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     lat: 49.279,
     lng: -122.971,
     aliases: ['Kensington Complex', 'Kensington Arena'],
+    sharpening: {
+      type: 'counter',
+      label: 'Rental Counter (Public Skates Only)',
+      hoursNote: 'Limited to public skate hours; call (604) 297-4520 to confirm before arriving.',
+      nearestShop: {
+        name: 'Cyclone Taylor Sports (Burnaby)',
+        distanceNote: '6 min drive',
+        hoursNote: 'Mon–Sat 10:00 AM – 6:00 PM, Sun 11:00 AM – 5:00 PM',
+      },
+    },
   },
   'bill-copeland': {
     slug: 'bill-copeland',
@@ -40,6 +72,16 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     lat: 49.2487,
     lng: -122.9757,
     aliases: ['Copeland Arena', 'Bill Copeland Sports Centre'],
+    sharpening: {
+      type: 'counter',
+      label: 'Front Desk / Rental Counter',
+      hoursNote: 'Available 30 mins prior to and during scheduled public skates. Drop-off may be required during peak weekend skates.',
+      nearestShop: {
+        name: 'Cyclone Taylor Sports (Burnaby)',
+        distanceNote: '8 min drive (Lougheed Hwy)',
+        hoursNote: 'Mon–Sat 10:00 AM – 6:00 PM, Sun 11:00 AM – 5:00 PM',
+      },
+    },
   },
   'scotia-barn': {
     slug: 'scotia-barn',
@@ -50,6 +92,11 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     lat: 49.2575,
     lng: -122.969,
     aliases: ['8 Rinks', 'Eight Rinks', 'Burnaby 8 Rinks', 'Canlan Sports Burnaby'],
+    sharpening: {
+      type: 'pro-shop',
+      label: 'In-House Pro Shop (Canlan Sports)',
+      hoursNote: 'Open weeknights during adult hockey/leagues (approx. 5:00 PM – 10:30 PM) & all day weekends. Call (604) 291-0626 to confirm technician hours.',
+    },
   },
   // Coquitlam
   'poirier': {
@@ -155,6 +202,16 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     lat: 49.2755,
     lng: -123.0714,
     aliases: [],
+    sharpening: {
+      type: 'none',
+      label: 'No On-Site Sharpening',
+      hoursNote: 'Community rink does not offer regular walk-in skate sharpening.',
+      nearestShop: {
+        name: 'Max-Performance Sports (East Van / Broadway)',
+        distanceNote: '6 min drive',
+        hoursNote: 'Mon–Sat 10:00 AM – 6:00 PM, Sun 11:00 AM – 5:00 PM',
+      },
+    },
   },
   'hillcrest': {
     slug: 'hillcrest',
@@ -165,6 +222,16 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     lat: 49.2443,
     lng: -123.1095,
     aliases: ['Hillcrest Centre Rink', 'Hillcrest Arena', 'Hillcrest Rink'],
+    sharpening: {
+      type: 'counter',
+      label: 'Skate Shop / Rental Counter',
+      hoursNote: 'Open during scheduled public skate sessions; call (604) 257-8680 to confirm technician availability.',
+      nearestShop: {
+        name: 'Cyclone Taylor Sports (Oak St)',
+        distanceNote: '6 min drive',
+        hoursNote: 'Mon–Sat 10:00 AM – 6:00 PM, Sun 11:00 AM – 5:00 PM',
+      },
+    },
   },
   'kitsilano': {
     slug: 'kitsilano',
@@ -175,6 +242,16 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     lat: 49.2618,
     lng: -123.1611,
     aliases: [],
+    sharpening: {
+      type: 'counter',
+      label: 'Skate Rental Counter',
+      hoursNote: 'Available during public skate windows only.',
+      nearestShop: {
+        name: 'Cyclone Taylor Sports (West Broadway)',
+        distanceNote: '5 min drive',
+        hoursNote: 'Mon–Sat 10:00 AM – 6:00 PM, Sun 11:00 AM – 5:00 PM',
+      },
+    },
   },
   'trout-lake': {
     slug: 'trout-lake',
@@ -185,6 +262,16 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     lat: 49.2547,
     lng: -123.0645,
     aliases: [],
+    sharpening: {
+      type: 'none',
+      label: 'No On-Site Sharpening',
+      hoursNote: 'Community rink does not offer regular walk-in skate sharpening.',
+      nearestShop: {
+        name: 'Max-Performance Sports (East Van / Broadway)',
+        distanceNote: '5 min drive',
+        hoursNote: 'Mon–Sat 10:00 AM – 6:00 PM, Sun 11:00 AM – 5:00 PM',
+      },
+    },
   },
   'sunset': {
     slug: 'sunset',
@@ -195,6 +282,16 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     lat: 49.2246,
     lng: -123.0975,
     aliases: ['Sunset Arena', 'Sunset Ice Rink', 'Sunset Community Centre Rink'],
+    sharpening: {
+      type: 'none',
+      label: 'No On-Site Sharpening',
+      hoursNote: 'Community rink does not offer regular walk-in skate sharpening.',
+      nearestShop: {
+        name: 'Cyclone Taylor Sports (Oak St)',
+        distanceNote: '8 min drive',
+        hoursNote: 'Mon–Sat 10:00 AM – 6:00 PM, Sun 11:00 AM – 5:00 PM',
+      },
+    },
   },
   'killarney': {
     slug: 'killarney',
@@ -205,6 +302,16 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     lat: 49.2253,
     lng: -123.0401,
     aliases: [],
+    sharpening: {
+      type: 'none',
+      label: 'No On-Site Sharpening',
+      hoursNote: 'Community rink does not offer regular walk-in skate sharpening.',
+      nearestShop: {
+        name: 'Cyclone Taylor Sports (Oak St)',
+        distanceNote: '10 min drive',
+        hoursNote: 'Mon–Sat 10:00 AM – 6:00 PM, Sun 11:00 AM – 5:00 PM',
+      },
+    },
   },
   // West Vancouver & New Westminster
   'west-vancouver-arena': {

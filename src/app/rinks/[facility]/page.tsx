@@ -362,6 +362,7 @@ export default async function RinkPage({ params }: RouteProps) {
           sheets,
           scheduleUrl: contact.scheduleUrl,
           municipality: facilityMunicipality,
+          sharpening: contact.sharpening,
         }}
         nearbyArenas={nearbyArenas}
         seoTitle={title}

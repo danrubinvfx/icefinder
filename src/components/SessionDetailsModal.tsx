@@ -298,6 +298,14 @@ export function SessionDetailsModal({ session, isOpen, onClose }: SessionDetails
                       <span>Call Front Desk {facility.phone}</span>
                     </a>
                   )}
+                  {facility?.sharpening && (
+                    <p className="text-xs text-slate-600 leading-snug px-0.5">
+                      ⛸️ Sharpening: <span className="font-semibold text-slate-800">{facility.sharpening.label}</span> —{" "}
+                      {facility.sharpening.nearestShop
+                        ? `Nearest shop: ${facility.sharpening.nearestShop.name}`
+                        : facility.sharpening.hoursNote}
+                    </p>
+                  )}
                   {facility?.slug === "poirier" ? (
                     <Link
                       href="/schedules/coquitlam-poirier"
@@ -488,6 +496,14 @@ export function SessionDetailsModal({ session, isOpen, onClose }: SessionDetails
                       <span>📞</span>
                       <span>Call Front Desk {facility.phone}</span>
                     </a>
+                  )}
+                  {facility?.sharpening && (
+                    <p className="text-xs text-slate-600 leading-snug px-0.5">
+                      ⛸️ Sharpening: <span className="font-semibold text-slate-800">{facility.sharpening.label}</span> —{" "}
+                      {facility.sharpening.nearestShop
+                        ? `Nearest shop: ${facility.sharpening.nearestShop.name}`
+                        : facility.sharpening.hoursNote}
+                    </p>
                   )}
                   {!isWalkIn && (
                     <a

@@ -14,6 +14,7 @@ import {
   type Municipality,
 } from "@/lib/domain";
 import type { FeedPayload, SessionDTO } from "@/lib/queries";
+import type { SkateSharpeningInfo } from "@/lib/facilities";
 import {
   addDaysYmd,
   formatDayHeading,
@@ -106,6 +107,7 @@ export interface FacilityHeaderInfo {
   sheets?: number;
   scheduleUrl?: string;
   municipality: string;
+  sharpening?: SkateSharpeningInfo;
 }
 
 export interface NearbyArenaItem {
@@ -710,6 +712,45 @@ export function IceFinderApp({
                 {seoDescription}
               </p>
             )}
+            {facilityInfo.sharpening && (() => {
+              const badgeStyles: Record<SkateSharpeningInfo["type"], { label: string; className: string }> = {
+                "pro-shop": {
+                  label: "In-House Pro Shop",
+                  className: "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200",
+                },
+                counter: {
+                  label: "Rental Counter",
+                  className: "bg-sky-50 text-sky-800 ring-1 ring-sky-200",
+                },
+                none: {
+                  label: "Off-Site Nearby",
+                  className: "bg-slate-100 text-slate-700 ring-1 ring-slate-200",
+                },
+              };
+              const badge = badgeStyles[facilityInfo.sharpening.type];
+              return (
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                      Skate Sharpening &amp; Pro Shop
+                    </h2>
+                    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${badge.className}`}>
+                      {badge.label}
+                    </span>
+                  </div>
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    {facilityInfo.sharpening.hoursNote}
+                  </p>
+                  {facilityInfo.sharpening.nearestShop && (
+                    <div className="rounded-lg bg-white px-3 py-2 text-xs text-slate-600 ring-1 ring-slate-200/80">
+                      <span className="font-semibold text-slate-800">Nearest Pro Shop:</span>{" "}
+                      {facilityInfo.sharpening.nearestShop.name} ({facilityInfo.sharpening.nearestShop.distanceNote}) ·{" "}
+                      {facilityInfo.sharpening.nearestShop.hoursNote}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </header>
         ) : (
           <header className="space-y-1">
