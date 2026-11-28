@@ -7,7 +7,7 @@ import type { FacilityContact } from "@/lib/facilities";
 
 export interface MapPinData {
   facility: FacilityContact;
-  openTodayCount: number;
+  sessionCount: number;
   hasGoalieOpen: boolean;
   hasBuyonOpen: boolean;
 }
@@ -27,12 +27,14 @@ function escapeHtml(str: string): string {
 }
 
 function createPinIcon(pin: MapPinData, isSelected: boolean): L.DivIcon {
-  const { openTodayCount, hasGoalieOpen, hasBuyonOpen, facility } = pin;
+  const { sessionCount, hasGoalieOpen, hasBuyonOpen, facility } = pin;
 
-  let bgClass = "bg-slate-700 text-slate-200 border-slate-500";
+  let bgClass = "bg-slate-800/90 text-slate-400 border-slate-600/80 opacity-75";
+  let labelClass = "text-slate-400 bg-slate-950/80 border-slate-800/70";
   let dotHtml = "";
 
-  if (openTodayCount > 0) {
+  if (sessionCount > 0) {
+    labelClass = "text-slate-100 bg-slate-950/90 border-slate-700/70";
     if (hasGoalieOpen) {
       bgClass = "bg-amber-500 text-slate-950 border-amber-200 shadow-lg shadow-amber-500/30";
       dotHtml = `<span class="ml-1 inline-block size-1.5 rounded-full bg-slate-950"></span>`;
@@ -45,10 +47,10 @@ function createPinIcon(pin: MapPinData, isSelected: boolean): L.DivIcon {
   }
 
   const ringClass = isSelected
-    ? "ring-4 ring-white scale-110 z-50"
+    ? "ring-4 ring-white scale-110 z-50 opacity-100"
     : "hover:scale-105";
 
-  const label = openTodayCount > 0 ? String(openTodayCount) : "0";
+  const label = sessionCount > 0 ? String(sessionCount) : "0";
 
   return L.divIcon({
     className: "icefinder-map-pin",
@@ -57,7 +59,7 @@ function createPinIcon(pin: MapPinData, isSelected: boolean): L.DivIcon {
         <div class="flex items-center justify-center rounded-full border-2 px-2 py-0.5 text-[11px] font-extrabold leading-tight tabular-nums transition-transform ${bgClass} ${ringClass}">
           <span>${label}</span>${dotHtml}
         </div>
-        <div class="mt-0.5 whitespace-nowrap rounded bg-slate-950/90 px-1 py-px text-[9px] font-semibold leading-tight text-slate-100 shadow-sm backdrop-blur-xs border border-slate-700/70">
+        <div class="mt-0.5 whitespace-nowrap rounded px-1 py-px text-[9px] font-semibold leading-tight shadow-sm backdrop-blur-xs border ${labelClass}">
           ${escapeHtml(facility.name.replace(/\s*(Recreation Centre|Community Centre|Sport & Leisure Complex|Sports Centre|Community Recreation Centre)\s*/gi, "").trim() || facility.name)}
         </div>
       </div>
@@ -120,7 +122,7 @@ export default function RinkLeafletMap({
       const isSelected = pin.facility.slug === selectedSlug;
       const marker = L.marker([pin.facility.lat, pin.facility.lng], {
         icon: createPinIcon(pin, isSelected),
-        zIndexOffset: isSelected ? 1000 : pin.openTodayCount > 0 ? 100 : 0,
+        zIndexOffset: isSelected ? 1000 : pin.sessionCount > 0 ? 100 : 0,
       });
 
       marker.on("click", () => {

@@ -66,32 +66,44 @@ async function fetchPerfectMindClasses(
   log: IngestLogger,
   label: string,
 ): Promise<PerfectMindClass[]> {
-  try {
-    const data = await fetchJson<PerfectMindClassesResponse>(url, {
+  const fetchV2 = async () => {
+    const parsed = new URL(url);
+    const widgetId = parsed.searchParams.get("widgetId") ?? "";
+    const v2Url = url.replace(
+      /\/Clients\/BookMe4BookingPages(?:V2)?\/Classes(?:V2)?.*$/i,
+      "/Clients/BookMe4BookingPagesV2/ClassesV2",
+    );
+    const v2Data = await fetchJson<PerfectMindClassesResponse>(v2Url, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ calendarId }),
+      body: JSON.stringify({ calendarId, widgetId, page: 0, values: [] }),
     });
-    let classes = data.classes ?? [];
+    return v2Data.classes ?? [];
+  };
 
-    // Some PerfectMind tenants (NVRC, Surrey, Richmond) migrated to BookMe4BookingPagesV2/ClassesV2
-    if (classes.length === 0 && /\/Clients\/BookMe4BookingPages\/Classes/i.test(url)) {
-      const parsed = new URL(url);
-      const widgetId = parsed.searchParams.get("widgetId") ?? "";
-      const v2Url = url.replace(
-        /\/Clients\/BookMe4BookingPages\/Classes.*$/i,
-        "/Clients/BookMe4BookingPagesV2/ClassesV2",
-      );
-      const v2Data = await fetchJson<PerfectMindClassesResponse>(v2Url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ calendarId, widgetId, page: 0, values: [] }),
-      });
-      classes = v2Data.classes ?? [];
+  try {
+    let classes: PerfectMindClass[] = [];
+    if (/\/ClassesV2/i.test(url)) {
+      classes = await fetchV2();
+    } else {
+      try {
+        const data = await fetchJson<PerfectMindClassesResponse>(url, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ calendarId }),
+        });
+        classes = data.classes ?? [];
+      } catch {
+        // v1 endpoint may enter redirect loop on tenants migrated to BookMe4BookingPagesV2/ClassesV2
+        classes = await fetchV2();
+      }
+      if (classes.length === 0 && /\/Clients\/BookMe4BookingPages\/Classes/i.test(url)) {
+        classes = await fetchV2();
+      }
     }
 
     log.info(`  perfectmind: ${label} → ${classes.length} raw activities`);

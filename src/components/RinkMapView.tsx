@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
@@ -12,12 +12,22 @@ import {
   Clock,
   ArrowRight,
   Users,
+  Check,
 } from "lucide-react";
 import { CATEGORY_SHORT, type Category } from "@/lib/domain";
 import { FACILITY_CONTACTS, getFacilitySheets } from "@/lib/facilities";
 import type { FeedPayload, SessionDTO } from "@/lib/queries";
-import { hasGoalieNeeded } from "@/lib/sessions";
-import { formatDayHeading, formatTimeRange, localYmd } from "@/lib/time";
+import { allowsCoaches, hasGoalieNeeded } from "@/lib/sessions";
+import {
+  addDaysYmd,
+  formatDayHeading,
+  formatDayNumber,
+  formatTimeRange,
+  localHour,
+  localYmd,
+  shortDow,
+  weekendDays,
+} from "@/lib/time";
 import type { MapPinData } from "./RinkLeafletMap";
 
 const RinkLeafletMap = dynamic(() => import("./RinkLeafletMap"), {
@@ -30,6 +40,9 @@ const RinkLeafletMap = dynamic(() => import("./RinkLeafletMap"), {
 });
 
 type MapCategoryFilter = "all" | Category;
+type MapDateMode = "today" | "tomorrow" | "weekend" | "week";
+
+const REFRESH_MS = 60_000;
 
 const CATEGORY_PILLS: { value: MapCategoryFilter; label: string }[] = [
   { value: "all", label: "All" },
@@ -39,24 +52,136 @@ const CATEGORY_PILLS: { value: MapCategoryFilter; label: string }[] = [
   { value: "figure_buyon", label: "Figure Skating" },
 ];
 
+const DATE_HORIZON_PILLS: { value: MapDateMode; label: string }[] = [
+  { value: "today", label: "Today" },
+  { value: "tomorrow", label: "Tomorrow" },
+  { value: "weekend", label: "This Weekend" },
+  { value: "week", label: "Next 7 Days" },
+];
+
 interface RinkMapViewProps {
   initialFeed: FeedPayload;
 }
 
 export function RinkMapView({ initialFeed }: RinkMapViewProps) {
+  const [feed, setFeed] = useState<FeedPayload>(initialFeed);
+  const [nowMs, setNowMs] = useState(() => new Date(initialFeed.generatedAt).getTime());
+
   const [selectedCategory, setSelectedCategory] = useState<MapCategoryFilter>("all");
+  const [dateMode, setDateMode] = useState<MapDateMode>(() => {
+    const initNow = new Date(initialFeed.generatedAt).getTime();
+    const initToday = localYmd(new Date(initNow));
+    const initHour = localHour(new Date(initNow));
+    const hasRemainingToday = initialFeed.sessions.some(
+      (s) => new Date(s.endTime).getTime() > initNow && localYmd(s.startTime) === initToday,
+    );
+    return initHour >= 21 && !hasRemainingToday ? "tomorrow" : "today";
+  });
+  const [selectedWeekDayYmd, setSelectedWeekDayYmd] = useState<string | null>(null);
+  const [openSpotsOnly, setOpenSpotsOnly] = useState(false);
+  const [coachesAllowedOnly, setCoachesAllowedOnly] = useState(false);
+  const [goaliesNeededOnly, setGoaliesNeededOnly] = useState(false);
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
 
-  const nowMs = useMemo(() => new Date(initialFeed.generatedAt).getTime(), [initialFeed.generatedAt]);
+  const refreshFeed = useCallback(async () => {
+    try {
+      const res = await fetch("/api/sessions", {
+        cache: "no-store",
+        signal: AbortSignal.timeout(8000),
+      });
+      if (res.ok) {
+        const nextFeed: FeedPayload = await res.json();
+        setFeed(nextFeed);
+      }
+    } catch (err) {
+      console.warn("Map feed refresh failed:", err);
+    } finally {
+      setNowMs(Date.now());
+    }
+  }, []);
+
+  useEffect(() => {
+    setNowMs(Date.now());
+    void refreshFeed();
+    const tick = setInterval(() => setNowMs(Date.now()), 30_000);
+    const poll = setInterval(refreshFeed, REFRESH_MS);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void refreshFeed();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(tick);
+      clearInterval(poll);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [refreshFeed]);
+
+  // Reset contextual sub-filters when switching away from their category
+  useEffect(() => {
+    if (selectedCategory !== "figure_buyon") setCoachesAllowedOnly(false);
+    if (selectedCategory !== "hockey_dropin") setGoaliesNeededOnly(false);
+  }, [selectedCategory]);
+
+  // Reset single-day chip when leaving Next 7 Days
+  useEffect(() => {
+    if (dateMode !== "week") setSelectedWeekDayYmd(null);
+  }, [dateMode]);
+
   const todayYmd = useMemo(() => localYmd(new Date(nowMs)), [nowMs]);
+  const tomorrowYmd = useMemo(() => addDaysYmd(todayYmd, 1), [todayYmd]);
+  const weekDays = useMemo(
+    () => [0, 1, 2, 3, 4, 5, 6].map((i) => addDaysYmd(todayYmd, i)),
+    [todayYmd],
+  );
+
+  const selectedDays = useMemo<string[]>(() => {
+    switch (dateMode) {
+      case "today":
+        return [todayYmd];
+      case "tomorrow":
+        return [tomorrowYmd];
+      case "weekend":
+        return weekendDays(todayYmd);
+      case "week":
+        return selectedWeekDayYmd ? [selectedWeekDayYmd] : weekDays;
+    }
+  }, [dateMode, todayYmd, tomorrowYmd, selectedWeekDayYmd, weekDays]);
+
+  const selectedDaySet = useMemo(() => new Set(selectedDays), [selectedDays]);
+
+  const todayRemainingCount = useMemo(
+    () =>
+      feed.sessions.filter(
+        (s) => new Date(s.endTime).getTime() > nowMs && localYmd(s.startTime) === todayYmd,
+      ).length,
+    [feed.sessions, nowMs, todayYmd],
+  );
+
+  const isLateEveningNoToday = localHour(new Date(nowMs)) >= 21 && todayRemainingCount === 0;
 
   const filteredSessions = useMemo(() => {
-    return initialFeed.sessions.filter((s) => {
+    return feed.sessions.filter((s) => {
       if (new Date(s.endTime).getTime() <= nowMs) return false;
+      if (!selectedDaySet.has(localYmd(s.startTime))) return false;
       if (selectedCategory !== "all" && s.category !== selectedCategory) return false;
+      if (openSpotsOnly && !(Boolean(s.is_walkin) || s.openSpots > 0)) return false;
+      if (selectedCategory === "figure_buyon" && coachesAllowedOnly && allowsCoaches(s) !== true) {
+        return false;
+      }
+      if (selectedCategory === "hockey_dropin" && goaliesNeededOnly && !hasGoalieNeeded(s)) {
+        return false;
+      }
       return true;
     });
-  }, [initialFeed.sessions, nowMs, selectedCategory]);
+  }, [
+    feed.sessions,
+    nowMs,
+    selectedDaySet,
+    selectedCategory,
+    openSpotsOnly,
+    coachesAllowedOnly,
+    goaliesNeededOnly,
+  ]);
 
   const pins: MapPinData[] = useMemo(() => {
     const byFacility = new Map<string, SessionDTO[]>();
@@ -68,37 +193,42 @@ export function RinkMapView({ initialFeed }: RinkMapViewProps) {
 
     return Object.values(FACILITY_CONTACTS).map((facility) => {
       const sessions = byFacility.get(facility.slug) ?? [];
-      const openToday = sessions.filter((s) => {
-        if (localYmd(s.startTime) !== todayYmd) return false;
-        return s.openSpots > 0 || Boolean(s.is_walkin);
-      });
-
-      const hasGoalieOpen = openToday.some((s) => hasGoalieNeeded(s));
-      const hasBuyonOpen = openToday.some((s) => s.category === "figure_buyon");
+      const hasGoalieOpen = sessions.some((s) => hasGoalieNeeded(s));
+      const hasBuyonOpen = sessions.some((s) => s.category === "figure_buyon");
 
       return {
         facility,
-        openTodayCount: openToday.length,
+        sessionCount: sessions.length,
         hasGoalieOpen,
         hasBuyonOpen,
       };
     });
-  }, [filteredSessions, todayYmd]);
+  }, [filteredSessions]);
 
   const selectedFacility = selectedSlug ? FACILITY_CONTACTS[selectedSlug] : null;
   const selectedSheets = selectedSlug ? getFacilitySheets(selectedSlug) : undefined;
 
-  const selectedNext5Sessions = useMemo(() => {
+  const selectedFacilitySessions = useMemo(() => {
     if (!selectedSlug) return [];
-    return filteredSessions
-      .filter((s) => s.facilitySlug === selectedSlug)
-      .slice(0, 5);
+    return filteredSessions.filter((s) => s.facilitySlug === selectedSlug);
   }, [filteredSessions, selectedSlug]);
 
-  const totalOpenToday = useMemo(
-    () => pins.reduce((acc, p) => acc + p.openTodayCount, 0),
+  const totalMatchingSessions = filteredSessions.length;
+  const activeArenaCount = useMemo(
+    () => pins.filter((p) => p.sessionCount > 0).length,
     [pins],
   );
+
+  const timeframeLabel = useMemo(() => {
+    if (dateMode === "today") return "Today";
+    if (dateMode === "tomorrow") return "Tomorrow";
+    if (dateMode === "weekend") return "This Weekend";
+    if (selectedWeekDayYmd) {
+      const dt = new Date(`${selectedWeekDayYmd}T12:00:00Z`);
+      return `${shortDow(dt)} ${formatDayNumber(dt)}`;
+    }
+    return "Next 7 Days";
+  }, [dateMode, selectedWeekDayYmd]);
 
   return (
     <div className="flex h-dvh flex-col bg-slate-950 text-slate-100">
@@ -124,10 +254,15 @@ export function RinkMapView({ initialFeed }: RinkMapViewProps) {
           </Link>
 
           <div className="hidden md:flex items-center gap-2 rounded-full bg-slate-800/80 px-3 py-1 text-xs font-medium text-slate-300">
-            <span className="size-2 rounded-full bg-emerald-400" aria-hidden />
+            <span
+              className={`size-2 rounded-full ${totalMatchingSessions > 0 ? "bg-emerald-400" : "bg-slate-500"}`}
+              aria-hidden
+            />
             <span>
-              <strong className="text-white tabular-nums">{totalOpenToday}</strong> open sessions today across{" "}
-              <strong className="text-white">{pins.length}</strong> arenas
+              <strong className="text-white tabular-nums">{totalMatchingSessions}</strong>{" "}
+              {totalMatchingSessions === 1 ? "session" : "sessions"} ({timeframeLabel}) across{" "}
+              <strong className="text-white tabular-nums">{activeArenaCount}</strong>{" "}
+              {activeArenaCount === 1 ? "arena" : "arenas"}
             </span>
           </div>
 
@@ -146,7 +281,7 @@ export function RinkMapView({ initialFeed }: RinkMapViewProps) {
         <div
           role="group"
           aria-label="Filter map pins by discipline"
-          className="no-scrollbar flex items-center gap-2 overflow-x-auto px-4 pb-2.5"
+          className="no-scrollbar flex items-center gap-2 overflow-x-auto px-4 pb-2"
         >
           {CATEGORY_PILLS.map((pill) => {
             const active = selectedCategory === pill.value;
@@ -171,7 +306,7 @@ export function RinkMapView({ initialFeed }: RinkMapViewProps) {
           <div className="ml-auto hidden lg:flex items-center gap-3 pl-4 text-[11px] text-slate-400 shrink-0">
             <span className="inline-flex items-center gap-1.5">
               <span className="size-2.5 rounded-full bg-emerald-500" aria-hidden />
-              Open Today
+              Available
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="size-2.5 rounded-full bg-amber-500" aria-hidden />
@@ -183,6 +318,136 @@ export function RinkMapView({ initialFeed }: RinkMapViewProps) {
             </span>
           </div>
         </div>
+
+        {/* Date Horizon & Contextual Sub-Filters Strip */}
+        <div
+          role="group"
+          aria-label="Filter map pins by date horizon and availability"
+          className="no-scrollbar flex items-center gap-2 overflow-x-auto px-4 pb-2.5"
+        >
+          {DATE_HORIZON_PILLS.map((pill) => {
+            const active = dateMode === pill.value;
+            return (
+              <button
+                key={pill.value}
+                type="button"
+                onClick={() => setDateMode(pill.value)}
+                aria-pressed={active}
+                className={`inline-flex min-h-[34px] shrink-0 items-center rounded-full px-3 text-xs font-semibold transition cursor-pointer ${
+                  active
+                    ? "bg-white text-slate-900 shadow-sm"
+                    : "bg-slate-800/80 text-slate-300 ring-1 ring-slate-700/80 hover:bg-slate-700 hover:text-white"
+                }`}
+              >
+                {pill.label}
+              </button>
+            );
+          })}
+
+          <span className="h-5 w-px shrink-0 bg-slate-700/80" aria-hidden />
+
+          <button
+            type="button"
+            onClick={() => setOpenSpotsOnly((prev) => !prev)}
+            aria-pressed={openSpotsOnly}
+            className={`inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition cursor-pointer ${
+              openSpotsOnly
+                ? "bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/60"
+                : "bg-slate-800/80 text-slate-300 ring-1 ring-slate-700/80 hover:bg-slate-700 hover:text-white"
+            }`}
+          >
+            {openSpotsOnly && <Check className="size-3.5" aria-hidden />}
+            <span>Open Spots Only</span>
+          </button>
+
+          {selectedCategory === "figure_buyon" && (
+            <button
+              type="button"
+              onClick={() => setCoachesAllowedOnly((prev) => !prev)}
+              aria-pressed={coachesAllowedOnly}
+              className={`inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition cursor-pointer ${
+                coachesAllowedOnly
+                  ? "bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/60"
+                  : "bg-slate-800/80 text-slate-300 ring-1 ring-slate-700/80 hover:bg-slate-700 hover:text-white"
+              }`}
+            >
+              <span aria-hidden>🎓</span>
+              <span>Coaches Allowed</span>
+            </button>
+          )}
+
+          {selectedCategory === "hockey_dropin" && (
+            <button
+              type="button"
+              onClick={() => setGoaliesNeededOnly((prev) => !prev)}
+              aria-pressed={goaliesNeededOnly}
+              className={`inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition cursor-pointer ${
+                goaliesNeededOnly
+                  ? "bg-amber-500/20 text-amber-300 ring-1 ring-amber-400/60"
+                  : "bg-slate-800/80 text-slate-300 ring-1 ring-slate-700/80 hover:bg-slate-700 hover:text-white"
+              }`}
+            >
+              <span aria-hidden>🥅</span>
+              <span>Goalies Needed</span>
+            </button>
+          )}
+        </div>
+
+        {/* Optional Single-Day Chips when Next 7 Days is active */}
+        {dateMode === "week" && (
+          <div
+            role="group"
+            aria-label="Filter by specific day in the next 7 days"
+            className="no-scrollbar flex items-center gap-1.5 overflow-x-auto border-t border-slate-800/80 px-4 py-2"
+          >
+            <button
+              type="button"
+              onClick={() => setSelectedWeekDayYmd(null)}
+              aria-pressed={selectedWeekDayYmd === null}
+              className={`inline-flex min-h-[30px] shrink-0 items-center rounded-full px-2.5 text-[11px] font-semibold transition cursor-pointer ${
+                selectedWeekDayYmd === null
+                  ? "bg-sky-500/25 text-sky-200 ring-1 ring-sky-400/60"
+                  : "bg-slate-800/70 text-slate-300 ring-1 ring-slate-700/70 hover:bg-slate-700"
+              }`}
+            >
+              All 7 Days
+            </button>
+            {weekDays.map((ymd) => {
+              const dt = new Date(`${ymd}T12:00:00Z`);
+              const active = selectedWeekDayYmd === ymd;
+              return (
+                <button
+                  key={ymd}
+                  type="button"
+                  onClick={() => setSelectedWeekDayYmd(active ? null : ymd)}
+                  aria-pressed={active}
+                  className={`inline-flex min-h-[30px] shrink-0 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold transition cursor-pointer ${
+                    active
+                      ? "bg-sky-500/25 text-sky-200 ring-1 ring-sky-400/60"
+                      : "bg-slate-800/70 text-slate-300 ring-1 ring-slate-700/70 hover:bg-slate-700"
+                  }`}
+                >
+                  <span>{shortDow(dt)}</span>
+                  <span className="tabular-nums opacity-80">{formatDayNumber(dt)}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Late evening suggestion when user manually selects Today after 9 PM with 0 remaining */}
+        {dateMode === "today" && isLateEveningNoToday && (
+          <div className="flex items-center justify-between gap-2 border-t border-slate-800/80 bg-slate-900 px-4 py-1.5 text-xs text-slate-300">
+            <span>No sessions remaining tonight.</span>
+            <button
+              type="button"
+              onClick={() => setDateMode("tomorrow")}
+              className="font-semibold text-sky-400 hover:text-sky-300 cursor-pointer"
+            >
+              Switch to Tomorrow →
+            </button>
+          </div>
+        )}
       </header>
 
       {/* Main Map Canvas + Drawer */}
@@ -196,7 +461,7 @@ export function RinkMapView({ initialFeed }: RinkMapViewProps) {
         {/* Slide-up (mobile) / Side Drawer (desktop) for selected arena */}
         {selectedFacility && (
           <aside
-            aria-label={`${selectedFacility.name} upcoming sessions`}
+            aria-label={`${selectedFacility.name} sessions for ${timeframeLabel}`}
             className="absolute inset-x-0 bottom-0 z-[500] max-h-[65dvh] overflow-y-auto rounded-t-2xl border-t border-slate-700/80 bg-slate-900/95 p-4 shadow-2xl backdrop-blur-md md:inset-x-auto md:left-4 md:top-4 md:bottom-4 md:max-h-none md:w-96 md:rounded-2xl md:border"
           >
             <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-3">
@@ -228,22 +493,34 @@ export function RinkMapView({ initialFeed }: RinkMapViewProps) {
 
             <div className="mt-3 space-y-2.5">
               <div className="flex items-center justify-between text-xs font-semibold text-slate-400">
-                <span>Next {Math.min(5, selectedNext5Sessions.length)} Upcoming Sessions</span>
+                <span>
+                  {selectedFacilitySessions.length}{" "}
+                  {selectedFacilitySessions.length === 1 ? "Session" : "Sessions"} · {timeframeLabel}
+                </span>
                 {selectedCategory !== "all" && (
                   <span className="text-ice-400">{CATEGORY_SHORT[selectedCategory]}</span>
                 )}
               </div>
 
-              {selectedNext5Sessions.length === 0 ? (
+              {selectedFacilitySessions.length === 0 ? (
                 <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 text-center text-xs text-slate-400">
-                  No upcoming sessions found for this filter at {selectedFacility.name}.
+                  No sessions found for {timeframeLabel} with the active filters at{" "}
+                  {selectedFacility.name}.
                 </div>
               ) : (
                 <ul className="space-y-2">
-                  {selectedNext5Sessions.map((session) => {
+                  {selectedFacilitySessions.map((session) => {
                     const goalieNeeded = hasGoalieNeeded(session);
+                    const coachPolicy =
+                      session.category === "figure_buyon" ? allowsCoaches(session) : null;
                     const isWalkIn = Boolean(session.is_walkin);
-                    const isToday = localYmd(session.startTime) === todayYmd;
+                    const sessionDay = localYmd(session.startTime);
+                    const dayLabel =
+                      sessionDay === todayYmd
+                        ? "Today"
+                        : sessionDay === tomorrowYmd
+                          ? "Tomorrow"
+                          : formatDayHeading(session.startTime);
 
                     return (
                       <li
@@ -258,8 +535,7 @@ export function RinkMapView({ initialFeed }: RinkMapViewProps) {
                             <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-400">
                               <Clock className="size-3 shrink-0" aria-hidden />
                               <span>
-                                {isToday ? "Today" : formatDayHeading(session.startTime)} ·{" "}
-                                {formatTimeRange(session.startTime, session.endTime)}
+                                {dayLabel} · {formatTimeRange(session.startTime, session.endTime)}
                               </span>
                             </p>
                           </div>
@@ -275,16 +551,16 @@ export function RinkMapView({ initialFeed }: RinkMapViewProps) {
                                 session.openSpots > 0
                                   ? "bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30"
                                   : isWalkIn
-                                  ? "bg-sky-500/15 text-sky-300 ring-1 ring-sky-500/30"
-                                  : "bg-slate-800 text-slate-400"
+                                    ? "bg-sky-500/15 text-sky-300 ring-1 ring-sky-500/30"
+                                    : "bg-slate-800 text-slate-400"
                               }`}
                             >
                               <Users className="size-3" aria-hidden />
                               {session.openSpots > 0
                                 ? `${session.openSpots} open`
                                 : isWalkIn
-                                ? "Drop-in"
-                                : "Full"}
+                                  ? "Drop-in"
+                                  : "Full"}
                             </span>
                             <span className="rounded-full bg-slate-800 px-2 py-0.5 text-slate-300">
                               {isWalkIn ? "Walk-in" : "Pre-book"}
@@ -294,18 +570,36 @@ export function RinkMapView({ initialFeed }: RinkMapViewProps) {
                                 Goalie Needed
                               </span>
                             )}
+                            {coachPolicy === true && (
+                              <span className="rounded-full bg-sky-500/20 px-2 py-0.5 text-sky-300 ring-1 ring-sky-500/30">
+                                Coaches Allowed
+                              </span>
+                            )}
+                            {coachPolicy === false && (
+                              <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-rose-300 ring-1 ring-rose-500/30">
+                                No Coaches
+                              </span>
+                            )}
                           </div>
 
-                          {session.bookingUrl && (
+                          {session.bookingUrl ? (
                             <a
                               href={session.bookingUrl}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="inline-flex items-center gap-1 rounded-lg bg-ice-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-ice-500 transition"
                             >
-                              Book
+                              {isWalkIn ? "Info" : "Book"}
                               <ExternalLink className="size-3" aria-hidden />
                             </a>
+                          ) : (
+                            <Link
+                              href={`/rinks/${selectedFacility.slug}`}
+                              className="inline-flex items-center gap-1 rounded-lg bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:bg-slate-700 transition"
+                            >
+                              Details
+                              <ArrowRight className="size-3" aria-hidden />
+                            </Link>
                           )}
                         </div>
                       </li>
