@@ -114,6 +114,39 @@ export interface FacilityHeaderInfo {
   sharpening?: SkateSharpeningInfo;
 }
 
+interface OutdoorRinkSummary {
+  seasonLabel: string;
+  decemberHours: string;
+  holidayOrCleaningLabel: string;
+  holidayOrCleaningDetails: string;
+  rentalRates: string;
+  statusLabel: string;
+}
+
+const OUTDOOR_RINK_SUMMARIES: Record<string, OutdoorRinkSummary> = {
+  "robson-square": {
+    seasonLabel: "Nov 30, 2026 – Feb 28, 2027",
+    decemberHours: "Daily 9:00 AM – 9:00 PM (weather permitting).",
+    holidayOrCleaningLabel: "Holiday Exceptions (Dec 24 – Jan 1)",
+    holidayOrCleaningDetails:
+      "Dec 24 (Christmas Eve): 9:00 AM – 5:00 PM · Dec 25 (Christmas Day): 12:00 PM – 5:00 PM · Dec 26, Dec 31 & Jan 1: 9:00 AM – 9:00 PM.",
+    rentalRates:
+      "Free admission for all ages. On-site skate & helmet rentals are available at the plaza counter.",
+    statusLabel: "Robson Square Official Status & Weather Hotline",
+  },
+  "shipyards-skate-plaza": {
+    seasonLabel: "Nov 27, 2026 – Feb 28, 2027",
+    decemberHours:
+      "Dec weekdays (Mon–Fri): 10:00 AM – 8:00 PM · Weekends & Jan–Feb daily: 12:00 PM – 8:00 PM.",
+    holidayOrCleaningLabel: "Zamboni Ice-Cleaning Closures",
+    holidayOrCleaningDetails:
+      "30-minute ice cleaning breaks daily at 1:30 PM, 3:30 PM, and 5:30 PM (plus 11:30 AM on December weekdays).",
+    rentalRates:
+      "Free admission (helmets mandatory for ages 12 & under). Skate rentals: $8.00 adults / $5.50 kids until 7:30 PM; free helmets & skate aids available.",
+    statusLabel: "City of North Vancouver Plaza Status & Weather Hotline",
+  },
+};
+
 export interface NearbyArenaItem {
   slug: string;
   name: string;
@@ -642,7 +675,7 @@ export function IceFinderApp({
                   href="/richmond"
                   className="text-xs sm:text-sm font-semibold text-sky-600 hover:text-sky-700 hover:underline inline-flex items-center gap-1"
                 >
-                  ← Richmond Drop-in Hockey & Skating Schedule
+                  ← View all Richmond Drop-In Hockey &amp; Public Skating Schedules
                 </Link>
               </nav>
             )}
@@ -760,6 +793,64 @@ export function IceFinderApp({
                 </div>
               );
             })()}
+            {facilityInfo.isOutdoor && OUTDOOR_RINK_SUMMARIES[facility] && (() => {
+              const summary = OUTDOOR_RINK_SUMMARIES[facility];
+              return (
+                <section
+                  aria-label={`${facilityInfo.name} Seasonal Outdoor Rink Summary`}
+                  className="rounded-xl border border-sky-200 bg-gradient-to-br from-sky-50/90 via-white to-emerald-50/70 p-4 space-y-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-sky-950">
+                      ❄️ Seasonal Outdoor Rink Info
+                    </h2>
+                    <span className="inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-900 ring-1 ring-emerald-300/80">
+                      {summary.seasonLabel}
+                    </span>
+                  </div>
+                  <dl className="grid gap-2.5 sm:grid-cols-2 text-xs sm:text-sm text-slate-700">
+                    <div className="rounded-lg bg-white/90 p-3 ring-1 ring-slate-200/80">
+                      <dt className="font-bold text-slate-900">December Hours</dt>
+                      <dd className="mt-0.5 leading-relaxed">{summary.decemberHours}</dd>
+                    </div>
+                    <div className="rounded-lg bg-white/90 p-3 ring-1 ring-slate-200/80">
+                      <dt className="font-bold text-slate-900">{summary.holidayOrCleaningLabel}</dt>
+                      <dd className="mt-0.5 leading-relaxed">{summary.holidayOrCleaningDetails}</dd>
+                    </div>
+                    <div className="rounded-lg bg-white/90 p-3 ring-1 ring-slate-200/80">
+                      <dt className="font-bold text-slate-900">Admission &amp; Rental Rates</dt>
+                      <dd className="mt-0.5 leading-relaxed">{summary.rentalRates}</dd>
+                    </div>
+                    <div className="rounded-lg bg-white/90 p-3 ring-1 ring-slate-200/80">
+                      <dt className="font-bold text-slate-900">Weather Hotline &amp; Status</dt>
+                      <dd className="mt-1 flex flex-wrap items-center gap-2">
+                        {facilityInfo.phone && (
+                          <a
+                            href={`tel:${facilityInfo.phone.replace(/[^0-9+]/g, "")}`}
+                            className="inline-flex items-center gap-1 font-semibold text-sky-700 hover:underline"
+                          >
+                            <Phone className="size-3.5" aria-hidden />
+                            {facilityInfo.phone}
+                          </a>
+                        )}
+                        {facilityInfo.scheduleUrl && (
+                          <a
+                            href={facilityInfo.scheduleUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 font-semibold text-sky-700 hover:underline"
+                            title={summary.statusLabel}
+                          >
+                            <ExternalLink className="size-3.5" aria-hidden />
+                            Official Plaza Status
+                          </a>
+                        )}
+                      </dd>
+                    </div>
+                  </dl>
+                </section>
+              );
+            })()}
           </header>
         ) : (
           <header className="space-y-1">
@@ -774,7 +865,7 @@ export function IceFinderApp({
               <p className="text-sm text-muted-foreground mt-1">
                 Looking for adult shinny? Browse{" "}
                 <Link href="/drop-in-hockey" className="text-sky-400 underline font-medium">
-                  Richmond drop-in hockey sessions
+                  Richmond drop-in hockey schedule
                 </Link>{" "}
                 or filter{" "}
                 <Link href="/richmond?category=hockey_dropin" className="text-sky-400 underline font-medium">

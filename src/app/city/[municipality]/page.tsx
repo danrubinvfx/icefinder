@@ -267,7 +267,7 @@ export default async function MunicipalityPage({ params, searchParams }: RoutePr
           <p className="text-sm text-muted-foreground mt-1">
             Looking for adult shinny? Browse{" "}
             <Link href="/drop-in-hockey" className="text-sky-400 underline font-medium">
-              Richmond drop-in hockey sessions
+              Richmond drop-in hockey schedule
             </Link>{" "}
             or filter{" "}
             <Link href="/richmond?category=hockey_dropin" className="text-sky-400 underline font-medium">

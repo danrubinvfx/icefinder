@@ -451,7 +451,12 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     lat: 49.2827,
     lng: -123.1207,
     isOutdoor: true,
-    aliases: ['Robson Square Skating', 'Downtown Vancouver Outdoor Rink'],
+    aliases: [
+      'Robson Square Skating',
+      'Robson Square Outdoor Rink',
+      'Downtown Vancouver Outdoor Skating',
+      'Downtown Vancouver Outdoor Rink',
+    ],
   },
   'shipyards-skate-plaza': {
     slug: 'shipyards-skate-plaza',
@@ -463,7 +468,13 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     lat: 49.3106,
     lng: -123.0815,
     isOutdoor: true,
-    aliases: ['Shipyards Outdoor Rink', 'Lonsdale Quay Skate Plaza', 'North Van Outdoor Rink'],
+    aliases: [
+      'Shipyards Skating Rink',
+      'Shipyards Outdoor Rink',
+      'Lonsdale Quay Skate Plaza',
+      'North Vancouver Outdoor Rink',
+      'North Van Outdoor Rink',
+    ],
   },
 };
 

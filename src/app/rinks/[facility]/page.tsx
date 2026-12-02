@@ -34,29 +34,34 @@ const RINK_METADATA_OVERRIDES: Record<string, { title: string; description: stri
       "Live Sunset Ice Rink skating schedule, public skate times, and stick & puck sessions in Vancouver, BC. Check real-time spots and Park Board registration.",
   },
   "george-preston": {
-    title: "George Preston Public Skate & Stick and Puck Schedule | IceFinder",
+    title: "George Preston Public Skate & Stick and Puck Schedule (Live Spots) | IceFinder",
     description:
-      "Real-time George Preston Recreation Centre public skate, stick & puck, and drop-in hockey times in Langley, BC. Check live open spots and TOL booking links.",
+      "Live George Preston Recreation Centre public skate, stick & puck, and drop-in hockey schedule in Langley, BC. Check open spots and Township of Langley booking links.",
   },
   hillcrest: {
     title: "Hillcrest Ice Rink Public Skate & Drop-In Schedule | IceFinder",
     description:
       "Today's Hillcrest Ice Rink public skate times, stick & puck, and drop-in hockey in Vancouver, BC. View live walk-in sessions and Park Board availability.",
   },
-  "north-delta": {
-    title: "North Delta Recreation Centre Ice Schedule & Public Skates | IceFinder",
+  minoru: {
+    title: "Minoru Arenas Public Skate & Figure Skating Schedule (Live Spots) | IceFinder",
     description:
-      "Live public skating, stick & puck, and drop-in hockey times at North Delta Recreation Centre in Delta, BC. Updated every 30 minutes with real-time spots.",
+      "Today's Minoru Arenas public skate times, figure skating buy-ons, and drop-in ice schedule in Richmond, BC. Check live spots and Richmond PerfectMind registration.",
+  },
+  "north-delta": {
+    title: "North Delta Recreation Centre Public Skate & Stick and Puck Schedule | IceFinder",
+    description:
+      "Real-time public skating, stick & puck, and drop-in hockey times at North Delta Recreation Centre in Delta, BC. Updated every 30 minutes with live spots.",
   },
   "robson-square": {
-    title: "Robson Square Ice Rink Schedule, Hours & Rentals | IceFinder",
+    title: "Robson Square Ice Rink Hours, Rentals & Free Skating Schedule (2026–2027) | IceFinder",
     description:
-      "Seasonal outdoor public skating hours, holiday schedule, free admission info, and skate rentals at Robson Square Ice Rink in downtown Vancouver, BC.",
+      "Daily Robson Square Ice Rink hours (9 AM – 9 PM), holiday hours (Dec 24–Jan 1), free admission info, skate rentals, and weather hotline in Downtown Vancouver.",
   },
   "shipyards-skate-plaza": {
-    title: "The Shipyards Skate Plaza Schedule, Hours & Ice Cleaning | IceFinder",
+    title: "The Shipyards Skate Plaza Hours, Ice Cleaning Times & Rentals (2026–2027) | IceFinder",
     description:
-      "Seasonal outdoor public skating hours, ice cleaning closures, free admission info, and skate rentals at The Shipyards Skate Plaza in North Vancouver, BC.",
+      "Free outdoor skating at The Shipyards Skate Plaza in North Vancouver. View daily hours (10 AM / 12 PM – 8 PM), 30-minute Zamboni ice cleaning breaks, and skate rental prices.",
   },
 };
 
