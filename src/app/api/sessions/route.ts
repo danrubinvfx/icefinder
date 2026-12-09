@@ -10,6 +10,8 @@ export async function GET() {
     return NextResponse.json(feed, {
       headers: {
         "Cache-Control": "public, s-maxage=300, stale-while-revalidate=1800",
+        "CDN-Cache-Control": "public, s-maxage=300, stale-while-revalidate=1800",
+        "Vercel-CDN-Cache-Control": "public, s-maxage=300, stale-while-revalidate=1800",
       },
     });
   } catch (err) {

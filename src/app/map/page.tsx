@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { getFeed } from "@/lib/queries";
 import { RinkMapView } from "@/components/RinkMapView";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "Metro Vancouver Rink Map & Live Drop-In Ice Times | IceFinder",

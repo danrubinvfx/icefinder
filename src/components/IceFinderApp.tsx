@@ -37,7 +37,7 @@ import { LAST_CATEGORY_KEY, useFavoriteRinks } from "@/lib/favorites";
 type DateMode = "today" | "tomorrow" | "3days" | "week" | "weekend" | "pick";
 type CategoryFilter = "all" | Category;
 
-const REFRESH_MS = 60_000;
+const REFRESH_MS = 300_000;
 
 function Pill({
   active,
@@ -207,7 +207,6 @@ export function IceFinderApp({
     try {
       router.refresh();
       const res = await fetch("/api/sessions", {
-        cache: "no-store",
         signal: AbortSignal.timeout(6000),
       });
       if (res.ok) {
@@ -279,7 +278,9 @@ export function IceFinderApp({
       // ignore storage / URL errors
     }
     const tick = setInterval(() => setNow(Date.now()), 30_000);
-    const poll = setInterval(refresh, REFRESH_MS);
+    const poll = setInterval(() => {
+      if (!document.hidden) void refresh();
+    }, REFRESH_MS);
     const onVisible = () => document.visibilityState === "visible" && refresh();
     document.addEventListener("visibilitychange", onVisible);
     return () => {

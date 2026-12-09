@@ -42,7 +42,7 @@ const RinkLeafletMap = dynamic(() => import("./RinkLeafletMap"), {
 type MapCategoryFilter = "all" | Category;
 type MapDateMode = "today" | "tomorrow" | "weekend" | "week";
 
-const REFRESH_MS = 60_000;
+const REFRESH_MS = 300_000;
 
 const CATEGORY_PILLS: { value: MapCategoryFilter; label: string }[] = [
   { value: "all", label: "All" },
@@ -78,7 +78,6 @@ export function RinkMapView({ initialFeed }: RinkMapViewProps) {
   const refreshFeed = useCallback(async () => {
     try {
       const res = await fetch("/api/sessions", {
-        cache: "no-store",
         signal: AbortSignal.timeout(8000),
       });
       if (res.ok) {
@@ -96,7 +95,9 @@ export function RinkMapView({ initialFeed }: RinkMapViewProps) {
     setNowMs(Date.now());
     void refreshFeed();
     const tick = setInterval(() => setNowMs(Date.now()), 30_000);
-    const poll = setInterval(refreshFeed, REFRESH_MS);
+    const poll = setInterval(() => {
+      if (!document.hidden) void refreshFeed();
+    }, REFRESH_MS);
     const onVisible = () => {
       if (document.visibilityState === "visible") void refreshFeed();
     };

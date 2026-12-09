@@ -5,21 +5,12 @@ import MunicipalityPage, {
 
 export const revalidate = 300;
 
-interface PageProps {
-  searchParams?: Promise<{ category?: string; [key: string]: string | string[] | undefined }>;
-}
-
 export async function generateMetadata(): Promise<Metadata> {
   return generateMunicipalityMetadata({
     params: Promise.resolve({ municipality: "burnaby" }),
   });
 }
 
-export default async function BurnabyPage({ searchParams }: PageProps) {
-  return (
-    <MunicipalityPage
-      params={Promise.resolve({ municipality: "burnaby" })}
-      searchParams={searchParams}
-    />
-  );
+export default async function BurnabyPage() {
+  return <MunicipalityPage params={Promise.resolve({ municipality: "burnaby" })} />;
 }

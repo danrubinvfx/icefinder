@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { IceFinderApp } from "@/components/IceFinderApp";
-import { CATEGORY_LABELS, matchesMunicipalityFilter, type Category, type Municipality } from "@/lib/domain";
+import { CATEGORY_LABELS, matchesMunicipalityFilter, type Municipality } from "@/lib/domain";
 import { FACILITY_CONTACTS } from "@/lib/facilities";
 import { getFeed } from "@/lib/queries";
 import { buildSportsEventSchema } from "@/lib/schema";
@@ -118,7 +118,6 @@ export function generateStaticParams() {
 
 interface RouteProps {
   params: Promise<{ municipality: string }>;
-  searchParams?: Promise<{ category?: string; [key: string]: string | string[] | undefined }>;
 }
 
 export async function generateMetadata({ params }: RouteProps): Promise<Metadata> {
@@ -158,9 +157,8 @@ export async function generateMetadata({ params }: RouteProps): Promise<Metadata
   };
 }
 
-export default async function MunicipalityPage({ params, searchParams }: RouteProps) {
+export default async function MunicipalityPage({ params }: RouteProps) {
   const { municipality } = await params;
-  const sp = searchParams ? await searchParams : {};
   const slug = municipality?.toLowerCase();
 
   if (!VALID_MUNICIPALITIES[slug]) {
@@ -397,7 +395,6 @@ export default async function MunicipalityPage({ params, searchParams }: RoutePr
       <IceFinderApp
         initialFeed={feed}
         initialMunicipality={tab}
-        initialCategory={sp.category as Category | undefined}
         seoTitle={details?.h1 ?? title.replace(" | IceFinder", "")}
         seoDescription={description}
       />

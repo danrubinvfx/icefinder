@@ -413,7 +413,10 @@ export async function runIngestion(prisma: PrismaClient, opts: IngestOptions): P
     to: new Date(startedAt.getTime() + opts.days * 86_400_000),
   };
 
-  const run = await prisma.syncRun.create({ data: { status: "running" } });
+  const run = await prisma.syncRun.create({
+    data: { status: "running" },
+    select: { id: true },
+  });
   const lines: string[] = [];
   const tee: IngestLogger = {
     info: (m) => (lines.push(m), log.info(m)),
@@ -584,6 +587,7 @@ export async function runIngestion(prisma: PrismaClient, opts: IngestOptions): P
             requirements: s.requirements ?? [],
             notes: s.notes ?? null,
           },
+          select: { id: true },
         });
 
         const stat = facilityStats.get(s.facilitySlug);
@@ -620,8 +624,12 @@ export async function runIngestion(prisma: PrismaClient, opts: IngestOptions): P
     }
   }
 
-  // Housekeeping: drop sessions that ended more than 2 days ago.
-  await prisma.iceSession.deleteMany({ where: { endTime: { lt: new Date(Date.now() - 2 * 86_400_000) } } });
+  // Housekeeping: drop sessions that ended more than 2 days ago and sync runs older than 14 days.
+  const fourteenDaysAgo = new Date(Date.now() - 14 * 86_400_000);
+  await Promise.all([
+    prisma.iceSession.deleteMany({ where: { endTime: { lt: new Date(Date.now() - 2 * 86_400_000) } } }),
+    prisma.syncRun.deleteMany({ where: { startedAt: { lt: fourteenDaysAgo } } }),
+  ]);
 
   const failed = results.filter((r) => r.status === "failed").length;
   const degraded = results.filter((r) => r.status === "fallback").length;
@@ -633,6 +641,7 @@ export async function runIngestion(prisma: PrismaClient, opts: IngestOptions): P
   await prisma.syncRun.update({
     where: { id: run.id },
     data: { finishedAt, status, upserted, log: lines.join("\n").slice(-20_000) },
+    select: { id: true },
   });
 
   tee.info(

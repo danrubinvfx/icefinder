@@ -117,6 +117,7 @@ const getCachedDbFeed = unstable_cache(
           },
         },
         orderBy: [{ startTime: "asc" }, { facilityId: "asc" }],
+        take: 2500,
       }),
       prisma.facility.findMany({
         select: {
@@ -128,6 +129,7 @@ const getCachedDbFeed = unstable_cache(
           lng: true,
         },
         orderBy: { name: "asc" },
+        take: 200,
       }),
       prisma.syncRun.findFirst({
         where: { finishedAt: { not: null } },
