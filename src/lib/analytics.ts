@@ -54,3 +54,18 @@ export function trackSessionShare(payload: {
     console.warn("Analytics tracking error:", err);
   }
 }
+
+export function trackAffiliateClick(payload: {
+  partner: string;
+  category: string;
+}) {
+  recordEngagement(1);
+  try {
+    track("affiliate_click", {
+      partner: payload.partner,
+      category: payload.category,
+    });
+  } catch (err) {
+    console.warn("Analytics tracking error:", err);
+  }
+}

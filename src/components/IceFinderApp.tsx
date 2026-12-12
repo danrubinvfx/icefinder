@@ -32,6 +32,7 @@ import { Footer } from "./Footer";
 import { Header } from "./Header";
 import { DateFilterRibbon } from "./DateFilterRibbon";
 import { RequestRinkModal } from "./RequestRinkModal";
+import { TrainingResourcesCard } from "./TrainingResourcesCard";
 import { LAST_CATEGORY_KEY, useFavoriteRinks } from "@/lib/favorites";
 
 type DateMode = "today" | "tomorrow" | "3days" | "week" | "weekend" | "pick";
@@ -1018,6 +1019,8 @@ export function IceFinderApp({
             </section>
           ))
         )}
+
+        <TrainingResourcesCard category={category} />
 
         {/* ── Metro Vancouver Arenas & Facilities Directory ────────────────── */}
         <section aria-labelledby="arenas-heading" className="space-y-5 rounded-2xl border border-slate-200 bg-slate-50/50 p-5">
