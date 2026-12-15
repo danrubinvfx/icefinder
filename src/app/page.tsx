@@ -6,7 +6,7 @@ export const revalidate = 300;
 
 async function FeedContent() {
   const feed = await getFeed();
-  return <IceFinderApp initialFeed={feed} />;
+  return <IceFinderApp initialFeed={feed} showWinterBreakBanner />;
 }
 
 function FeedSkeleton() {

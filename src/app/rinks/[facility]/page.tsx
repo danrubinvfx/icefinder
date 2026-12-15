@@ -29,9 +29,14 @@ const RINK_METADATA_OVERRIDES: Record<string, { title: string; description: stri
       "Real-time skating schedule, stick & puck, and drop-in times for Bill Copeland Sports Centre in Burnaby, BC. Check live open spots and register directly.",
   },
   sunset: {
-    title: "Sunset Ice Rink Public Skate & Stick and Puck Schedule | IceFinder",
+    title: "Sunset Ice Rink Public Skate & Stick and Puck Schedule (Live Spots) | IceFinder",
     description:
-      "Live Sunset Ice Rink skating schedule, public skate times, and stick & puck sessions in Vancouver, BC. Check real-time spots and Park Board registration.",
+      "Real-time Sunset Ice Rink public skating, stick & puck, and drop-in hockey schedule in South Vancouver, BC. Check live open spots and Vancouver Park Board registration.",
+  },
+  "trout-lake": {
+    title: "Trout Lake Rink Public Skate & Drop-In Schedule (Live Spots) | IceFinder",
+    description:
+      "Today's Trout Lake Rink public skate times, stick & puck, and drop-in ice schedule in East Vancouver, BC. Check live spots and Park Board booking links.",
   },
   "george-preston": {
     title: "George Preston Public Skate & Stick and Puck Schedule (Live Spots) | IceFinder",

@@ -263,7 +263,7 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     scheduleUrl: 'https://anc.ca.apm.activecommunities.com/vancouver/calendars?defaultCalendarId=3',
     lat: 49.2547,
     lng: -123.0645,
-    aliases: [],
+    aliases: ['Trout Lake Arena', 'Trout Lake Community Centre Rink', 'John Hendry Park Rink'],
     sharpening: {
       type: 'none',
       label: 'No On-Site Sharpening',
@@ -283,7 +283,7 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     scheduleUrl: 'https://anc.ca.apm.activecommunities.com/vancouver/calendars?defaultCalendarId=3',
     lat: 49.2246,
     lng: -123.0975,
-    aliases: ['Sunset Arena', 'Sunset Ice Rink', 'Sunset Community Centre Rink'],
+    aliases: ['Sunset Arena', 'Sunset Ice Rink', 'Sunset Community Centre Rink', 'Sunset Rink Vancouver'],
     sharpening: {
       type: 'none',
       label: 'No On-Site Sharpening',

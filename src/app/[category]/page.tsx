@@ -274,6 +274,7 @@ export default async function CategoryPage({ params }: RouteProps) {
         initialCategory={cat.enumVal}
         seoTitle={cat.h1}
         seoDescription={cat.description}
+        showWinterBreakBanner={slug === "public-skate"}
       />
     </>
   );

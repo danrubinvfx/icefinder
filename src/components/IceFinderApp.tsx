@@ -33,6 +33,7 @@ import { Header } from "./Header";
 import { DateFilterRibbon } from "./DateFilterRibbon";
 import { RequestRinkModal } from "./RequestRinkModal";
 import { TrainingResourcesCard } from "./TrainingResourcesCard";
+import { WinterBreakBanner } from "./WinterBreakBanner";
 import { LAST_CATEGORY_KEY, useFavoriteRinks } from "@/lib/favorites";
 
 type DateMode = "today" | "tomorrow" | "3days" | "week" | "weekend" | "pick";
@@ -166,6 +167,7 @@ interface IceFinderAppProps {
   nearbyArenas?: NearbyArenaItem[];
   seoTitle?: string;
   seoDescription?: string;
+  showWinterBreakBanner?: boolean;
 }
 
 export function IceFinderApp({
@@ -178,6 +180,7 @@ export function IceFinderApp({
   nearbyArenas,
   seoTitle,
   seoDescription,
+  showWinterBreakBanner = false,
 }: IceFinderAppProps) {
   const [feed, setFeed] = useState(initialFeed);
   // `now` starts at the server render time so the first client render matches SSR exactly.
@@ -804,7 +807,7 @@ export function IceFinderApp({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-sky-950">
-                      ❄️ Seasonal Outdoor Rink Info
+                      ❄️ Winter Break &amp; Holiday Hours (Dec 19 – Jan 4)
                     </h2>
                     <span className="inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-900 ring-1 ring-emerald-300/80">
                       {summary.seasonLabel}
@@ -876,8 +879,27 @@ export function IceFinderApp({
                 .
               </p>
             )}
+            {municipality === "Vancouver" && (
+              <p className="text-sm text-muted-foreground mt-1">
+                Popular Vancouver rinks: view the{" "}
+                <Link href="/rinks/sunset" className="text-sky-600 underline font-medium hover:text-sky-700">
+                  Sunset Ice Rink schedule
+                </Link>
+                ,{" "}
+                <Link href="/rinks/trout-lake" className="text-sky-600 underline font-medium hover:text-sky-700">
+                  Trout Lake Rink schedule
+                </Link>
+                , or{" "}
+                <Link href="/rinks/robson-square" className="text-sky-600 underline font-medium hover:text-sky-700">
+                  Robson Square outdoor skating
+                </Link>
+                .
+              </p>
+            )}
           </header>
         )}
+
+        {showWinterBreakBanner && <WinterBreakBanner />}
 
         {(facility === "cloverdale-ice" ||
           (municipality === "Surrey" &&

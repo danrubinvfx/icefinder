@@ -274,6 +274,23 @@ export default async function MunicipalityPage({ params }: RouteProps) {
             .
           </p>
         )}
+        {slug === "vancouver" && (
+          <p className="text-sm text-muted-foreground mt-1">
+            Popular Vancouver rinks: view the{" "}
+            <Link href="/rinks/sunset" className="text-sky-400 underline font-medium">
+              Sunset Ice Rink schedule
+            </Link>
+            ,{" "}
+            <Link href="/rinks/trout-lake" className="text-sky-400 underline font-medium">
+              Trout Lake Rink schedule
+            </Link>
+            , or{" "}
+            <Link href="/rinks/robson-square" className="text-sky-400 underline font-medium">
+              Robson Square outdoor skating
+            </Link>
+            .
+          </p>
+        )}
         <nav aria-label={`${cityName} Quick Rink Links`}>
           <ul>
             {municipalFacilities.map((facility) => (
