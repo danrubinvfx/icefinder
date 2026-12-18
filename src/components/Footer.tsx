@@ -9,7 +9,7 @@ export function Footer() {
   const [requestModalOpen, setRequestModalOpen] = useState(false);
 
   return (
-    <footer className="mt-8 border-t border-slate-200/80 pt-6 pb-6 text-center text-xs leading-relaxed text-slate-600">
+    <footer className="mt-8 border-t border-slate-200/80 pt-6 pb-20 text-center text-xs leading-relaxed text-slate-600">
       <div className="mx-auto max-w-2xl space-y-3 px-4">
         <div className="flex flex-wrap items-center justify-center gap-2 pb-1">
           <Link
