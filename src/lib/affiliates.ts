@@ -51,7 +51,7 @@ export const FIGURE_SKATING_GEAR: readonly AffiliatePartner[] = [
     categories: ["figure_buyon", "public_skate"],
     badge: "Blade Care",
     ctaLabel: "View on Amazon.ca",
-    url: "",
+    url: "https://www.amazon.ca/s?k=Guardog+SolidZ+figure+skate+guards&tag=icefinder-20",
     isAmazon: true,
   },
   {
@@ -61,7 +61,7 @@ export const FIGURE_SKATING_GEAR: readonly AffiliatePartner[] = [
     categories: ["figure_buyon"],
     badge: "Apparel",
     ctaLabel: "View on Amazon.ca",
-    url: "",
+    url: "https://www.amazon.ca/s?k=figure+skating+tights+over+the+boot&tag=icefinder-20",
     isAmazon: true,
   },
   {
@@ -71,7 +71,7 @@ export const FIGURE_SKATING_GEAR: readonly AffiliatePartner[] = [
     categories: ["figure_buyon", "public_skate"],
     badge: "Apparel",
     ctaLabel: "View on Amazon.ca",
-    url: "",
+    url: "https://www.amazon.ca/s?k=Mondor+11900+skating+gloves&tag=icefinder-20",
     isAmazon: true,
   },
   {
@@ -81,7 +81,7 @@ export const FIGURE_SKATING_GEAR: readonly AffiliatePartner[] = [
     categories: ["figure_buyon"],
     badge: "Off-Ice",
     ctaLabel: "View on Amazon.ca",
-    url: "",
+    url: "https://www.amazon.ca/s?k=Edea+ice+skating+spinner&tag=icefinder-20",
     isAmazon: true,
   },
   {
@@ -91,7 +91,7 @@ export const FIGURE_SKATING_GEAR: readonly AffiliatePartner[] = [
     categories: ["figure_buyon"],
     badge: "Protection",
     ctaLabel: "View on Amazon.ca",
-    url: "",
+    url: "https://www.amazon.ca/s?k=figure+skating+gel+knee+pads&tag=icefinder-20",
     isAmazon: true,
   },
 ] as const;
@@ -104,7 +104,7 @@ export const HOCKEY_GEAR: readonly AffiliatePartner[] = [
     categories: ["hockey_dropin", "stick_and_puck"],
     badge: "Blade Care",
     ctaLabel: "View on Amazon.ca",
-    url: "",
+    url: "https://www.amazon.ca/s?k=Elite+Hockey+Pro-Skate+Guard&tag=icefinder-20",
     isAmazon: true,
   },
   {
@@ -114,7 +114,7 @@ export const HOCKEY_GEAR: readonly AffiliatePartner[] = [
     categories: ["hockey_dropin", "stick_and_puck", "public_skate"],
     badge: "Blade Care",
     ctaLabel: "View on Amazon.ca",
-    url: "",
+    url: "https://www.amazon.ca/s?k=Howies+skate+soakers&tag=icefinder-20",
     isAmazon: true,
   },
   {
@@ -124,7 +124,7 @@ export const HOCKEY_GEAR: readonly AffiliatePartner[] = [
     categories: ["hockey_dropin", "stick_and_puck"],
     badge: "Blade Care",
     ctaLabel: "View on Amazon.ca",
-    url: "",
+    url: "https://www.amazon.ca/s?k=Guardog+Centipede+hockey+blade+guards&tag=icefinder-20",
     isAmazon: true,
   },
   {
@@ -134,7 +134,7 @@ export const HOCKEY_GEAR: readonly AffiliatePartner[] = [
     categories: ["hockey_dropin", "stick_and_puck"],
     badge: "Bag Care",
     ctaLabel: "View on Amazon.ca",
-    url: "",
+    url: "https://www.amazon.ca/s?k=Captodor+odor+destroyer+spray+500ml&tag=icefinder-20",
     isAmazon: true,
   },
   {
@@ -144,7 +144,7 @@ export const HOCKEY_GEAR: readonly AffiliatePartner[] = [
     categories: ["hockey_dropin", "stick_and_puck"],
     badge: "Bag Care",
     ctaLabel: "View on Amazon.ca",
-    url: "",
+    url: "https://www.amazon.ca/s?k=waxed+hockey+skate+laces&tag=icefinder-20",
     isAmazon: true,
   },
 ] as const;
