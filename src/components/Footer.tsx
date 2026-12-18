@@ -118,6 +118,20 @@ export function Footer() {
             Shipyards Skate Plaza
           </Link>
         </div>
+        <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs text-slate-700 font-medium">
+          <span className="text-slate-800 font-bold">Rink Bag &amp; Gear:</span>
+          <Link href="/gear" className="hover:text-ice-600 underline underline-offset-2 py-1 inline-block">
+            All Gear
+          </Link>
+          <span>·</span>
+          <Link href="/gear/figure-skating" className="hover:text-ice-600 underline underline-offset-2 py-1 inline-block">
+            Figure Skating Gear
+          </Link>
+          <span>·</span>
+          <Link href="/gear/hockey" className="hover:text-ice-600 underline underline-offset-2 py-1 inline-block">
+            Hockey &amp; Stick-and-Puck Gear
+          </Link>
+        </div>
         <p className="text-slate-600 font-normal">
           Schedules and spot availability are synced periodically from municipal recreation
           portals. Times, capacity, and holiday hours are subject to change. Please confirm

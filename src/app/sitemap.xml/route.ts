@@ -19,6 +19,9 @@ export async function GET() {
     { loc: "https://www.icefinder.ca/delta", priority: "0.8", changefreq: "hourly" },
     { loc: "https://www.icefinder.ca/maple-ridge", priority: "0.8", changefreq: "hourly" },
     { loc: "https://www.icefinder.ca/schedules/coquitlam-poirier", priority: "0.7", changefreq: "daily" },
+    { loc: "https://www.icefinder.ca/gear", priority: "0.6", changefreq: "weekly" },
+    { loc: "https://www.icefinder.ca/gear/figure-skating", priority: "0.6", changefreq: "weekly" },
+    { loc: "https://www.icefinder.ca/gear/hockey", priority: "0.6", changefreq: "weekly" },
     ...Object.keys(FACILITY_CONTACTS).map((slug) => ({
       loc: `https://www.icefinder.ca/rinks/${slug}`,
       priority: "0.8",

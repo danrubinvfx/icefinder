@@ -155,6 +155,22 @@ export const AMAZON_GEAR_ITEMS: readonly AffiliatePartner[] = [
 ] as const;
 
 /**
+ * Returns all Figure Skating gear items (including placeholders with empty `url`
+ * so the /gear/figure-skating page can render a "Coming Soon" state).
+ */
+export function getFigureSkatingGear(): readonly AffiliatePartner[] {
+  return FIGURE_SKATING_GEAR;
+}
+
+/**
+ * Returns all Hockey & Stick-and-Puck gear items (including placeholders with empty `url`
+ * so the /gear/hockey page can render a "Coming Soon" state).
+ */
+export function getHockeyGear(): readonly AffiliatePartner[] {
+  return HOCKEY_GEAR;
+}
+
+/**
  * Returns active affiliate partners and gear items for a given session category.
  * Filters out any entry with an empty `url` so nothing renders prematurely
  * before partner or Amazon.ca links are configured.

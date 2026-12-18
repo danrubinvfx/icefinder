@@ -1,11 +1,20 @@
 "use client";
 
+import Link from "next/link";
 import { ExternalLink, PlayCircle, ShoppingBag } from "lucide-react";
 import { getActiveAffiliatesForCategory } from "@/lib/affiliates";
 import { trackAffiliateClick } from "@/lib/analytics";
 
 interface TrainingResourcesCardProps {
   category: string;
+}
+
+function getGearListHref(category: string): string {
+  if (category === "figure_buyon") return "/gear/figure-skating";
+  if (category === "hockey_dropin" || category === "stick_and_puck") {
+    return "/gear/hockey";
+  }
+  return "/gear";
 }
 
 export function TrainingResourcesCard({ category }: TrainingResourcesCardProps) {
@@ -15,6 +24,7 @@ export function TrainingResourcesCard({ category }: TrainingResourcesCardProps) 
   const hasAmazonLink = items.some(
     (item) => item.isAmazon || /amazon\.|amzn\.to/i.test(item.url),
   );
+  const gearHref = getGearListHref(category);
 
   return (
     <aside
@@ -63,11 +73,19 @@ export function TrainingResourcesCard({ category }: TrainingResourcesCardProps) 
           </div>
         );
       })}
-      {hasAmazonLink && (
-        <p className="px-1 text-[11px] text-slate-500">
-          As an Amazon Associate I earn from qualifying purchases.
-        </p>
-      )}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-slate-500">
+        {hasAmazonLink ? (
+          <p>As an Amazon Associate I earn from qualifying purchases.</p>
+        ) : (
+          <span />
+        )}
+        <Link
+          href={gearHref}
+          className="font-medium text-ice-700 hover:text-ice-900 underline underline-offset-2"
+        >
+          View Full Gear List →
+        </Link>
+      </div>
     </aside>
   );
 }
