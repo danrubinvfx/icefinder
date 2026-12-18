@@ -127,6 +127,9 @@ export function Footer() {
           Data from Metro Vancouver Municipalities, Canlan Sports &amp; Planet Ice · icefinder.ca ·
           Built for Metro Vancouver skaters
         </p>
+        <p className="text-xs text-slate-400">
+          As an Amazon Associate I earn from qualifying purchases.
+        </p>
       </div>
       <RequestRinkModal
         isOpen={requestModalOpen}
