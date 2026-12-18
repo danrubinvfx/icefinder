@@ -39,54 +39,119 @@ export const AFFILIATE_PARTNERS: readonly AffiliatePartner[] = [
 ] as const;
 
 /**
- * Modular "Rink Bag Essentials" Amazon.ca Associates (`icefinder-20`) slot.
+ * Modular "Rink Bag Essentials" Amazon.ca Associates (`icefinder-20`) slots,
+ * split into independent category-specific lists.
  * Entries stay completely hidden until their `url` is populated with a tagged Amazon.ca link.
  */
-export const AMAZON_GEAR_ITEMS: readonly AffiliatePartner[] = [
+export const FIGURE_SKATING_GEAR: readonly AffiliatePartner[] = [
+  {
+    id: "amazon-guardog-solidz",
+    title: "Guardog SolidZ Hard Blade Guards",
+    tagline: "Walk-in plastic blade guards for figure skates.",
+    categories: ["figure_buyon", "public_skate"],
+    badge: "Blade Care",
+    ctaLabel: "View on Amazon.ca",
+    url: "",
+    isAmazon: true,
+  },
   {
     id: "amazon-figure-tights",
-    title: "Thermal Figure Skating Tights",
-    tagline:
-      "Fleece-lined over-the-boot tights built for cold rink sessions and full range of motion.",
+    title: "Figure Skating Tights (Over-the-Boot / Footed)",
+    tagline: "Spare practice tights to replace snags and runs.",
     categories: ["figure_buyon"],
-    badge: "Rink Bag Essentials",
+    badge: "Apparel",
     ctaLabel: "View on Amazon.ca",
     url: "",
     isAmazon: true,
   },
   {
-    id: "amazon-crash-shorts",
-    title: "Padded Crash Shorts & Knee Pads",
-    tagline:
-      "Low-profile impact protection for practicing jumps, spins, and edgework.",
+    id: "amazon-mondor-gloves",
+    title: "Thermal Skating Gloves",
+    tagline: "Stretchy, low-bulk gloves for cold morning buy-ons.",
     categories: ["figure_buyon", "public_skate"],
-    badge: "Rink Bag Essentials",
+    badge: "Apparel",
     ctaLabel: "View on Amazon.ca",
     url: "",
     isAmazon: true,
   },
   {
-    id: "amazon-thermal-gloves",
-    title: "Thermal Grip Skating Gloves",
-    tagline:
-      "Warm, water-resistant gloves with silicone palm grip for cold ice rinks.",
-    categories: ["figure_buyon", "public_skate", "stick_and_puck"],
-    badge: "Rink Bag Essentials",
+    id: "amazon-edea-spinner",
+    title: "Edea / FLEXAFIT Off-Ice Spinner",
+    tagline: "Practice balance, posture, and spin centering off the ice.",
+    categories: ["figure_buyon"],
+    badge: "Off-Ice",
     ctaLabel: "View on Amazon.ca",
     url: "",
     isAmazon: true,
   },
   {
-    id: "amazon-blade-soakers",
-    title: "Terry Blade Soakers & Hard Guards",
-    tagline:
-      "Protect your skate edges off-ice and prevent rust in your rink bag after sessions.",
-    categories: ["figure_buyon", "stick_and_puck", "hockey_dropin", "public_skate"],
-    badge: "Rink Bag Essentials",
+    id: "amazon-skating-knee-pads",
+    title: "Low-Profile Knee Pads / Crash Shorts",
+    tagline: "Slim impact protection under leggings or tights.",
+    categories: ["figure_buyon"],
+    badge: "Protection",
     ctaLabel: "View on Amazon.ca",
     url: "",
     isAmazon: true,
   },
+] as const;
+
+export const HOCKEY_GEAR: readonly AffiliatePartner[] = [
+  {
+    id: "amazon-elite-pro-guards",
+    title: "Elite Hockey Pro-Skate Guards",
+    tagline: "VCI rust-prevention soakers with a rubber walking strip.",
+    categories: ["hockey_dropin", "stick_and_puck"],
+    badge: "Blade Care",
+    ctaLabel: "View on Amazon.ca",
+    url: "",
+    isAmazon: true,
+  },
+  {
+    id: "amazon-howies-soakers",
+    title: "Howies Terry Cloth Skate Soakers",
+    tagline: "Absorbent blade covers to prevent rust in your bag.",
+    categories: ["hockey_dropin", "stick_and_puck", "public_skate"],
+    badge: "Blade Care",
+    ctaLabel: "View on Amazon.ca",
+    url: "",
+    isAmazon: true,
+  },
+  {
+    id: "amazon-guardog-centipede",
+    title: "Guardog Centipede Hockey Blade Guards",
+    tagline: "Trim-to-fit hard guards for walking off the mats.",
+    categories: ["hockey_dropin", "stick_and_puck"],
+    badge: "Blade Care",
+    ctaLabel: "View on Amazon.ca",
+    url: "",
+    isAmazon: true,
+  },
+  {
+    id: "amazon-captodor-spray",
+    title: "Captodor Gear Odor Destroyer Spray",
+    tagline: "Triple-action deodorizer for skates, gloves, and bags.",
+    categories: ["hockey_dropin", "stick_and_puck"],
+    badge: "Bag Care",
+    ctaLabel: "View on Amazon.ca",
+    url: "",
+    isAmazon: true,
+  },
+  {
+    id: "amazon-waxed-laces",
+    title: "Spare Waxed Hockey Skate Laces",
+    tagline: "Backup laces sized for senior and junior skates.",
+    categories: ["hockey_dropin", "stick_and_puck"],
+    badge: "Bag Care",
+    ctaLabel: "View on Amazon.ca",
+    url: "",
+    isAmazon: true,
+  },
+] as const;
+
+export const AMAZON_GEAR_ITEMS: readonly AffiliatePartner[] = [
+  ...FIGURE_SKATING_GEAR,
+  ...HOCKEY_GEAR,
 ] as const;
 
 /**
@@ -95,7 +160,7 @@ export const AMAZON_GEAR_ITEMS: readonly AffiliatePartner[] = [
  * before partner or Amazon.ca links are configured.
  */
 export function getActiveAffiliatesForCategory(category: string): AffiliatePartner[] {
-  return [...AFFILIATE_PARTNERS, ...AMAZON_GEAR_ITEMS].filter(
+  return [...AFFILIATE_PARTNERS, ...FIGURE_SKATING_GEAR, ...HOCKEY_GEAR].filter(
     (partner) =>
       partner.url.trim() !== "" &&
       partner.categories.includes(category as AffiliateCategory),
