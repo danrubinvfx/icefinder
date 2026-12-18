@@ -68,4 +68,30 @@ export function trackAffiliateClick(payload: {
   } catch (err) {
     console.warn("Analytics tracking error:", err);
   }
+
+  if (typeof window === "undefined") return;
+  try {
+    const body = JSON.stringify({
+      partner: payload.partner,
+      category: payload.category,
+      page: window.location.pathname,
+    });
+    const sent =
+      typeof navigator !== "undefined" &&
+      typeof navigator.sendBeacon === "function" &&
+      navigator.sendBeacon(
+        "/api/track-click",
+        new Blob([body], { type: "application/json" }),
+      );
+    if (!sent) {
+      void fetch("/api/track-click", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body,
+        keepalive: true,
+      }).catch(() => {});
+    }
+  } catch {
+    // Non-blocking: never interfere with outbound navigation
+  }
 }

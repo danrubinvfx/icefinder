@@ -114,3 +114,15 @@ model RinkRequest {
 
   @@index([createdAt])
 }
+
+model AffiliateClick {
+  id        String   @id @default(uuid()) @db.Uuid
+  partner   String
+  category  String?
+  page      String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([partner])
+  @@index([createdAt])
+  @@map("affiliate_clicks")
+}
