@@ -58,12 +58,13 @@ model IceSession {
 }
 
 model SyncRun {
-  id         Int      @id @default(autoincrement())
-  startedAt  DateTime @default(now()) @map("started_at")
-  finishedAt DateTime? @map("finished_at")
-  status     String // 'ok' | 'partial' | 'failed'
-  upserted   Int      @default(0)
-  log        String   @default("")
+  id             Int       @id @default(autoincrement())
+  startedAt      DateTime  @default(now()) @map("started_at")
+  finishedAt     DateTime? @map("finished_at")
+  status         String // 'ok' | 'partial' | 'failed'
+  upserted       Int       @default(0)
+  log            String    @default("")
+  providerStatus Json?     @map("provider_status")
 
   @@map("sync_runs")
 }

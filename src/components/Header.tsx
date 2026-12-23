@@ -15,6 +15,7 @@ export interface HeaderProps {
   mounted: boolean;
   lastSyncAt?: string;
   syncTone: "fresh" | "stale" | "old";
+  hasDelayedProvider?: boolean;
   toast: string | null;
 }
 
@@ -27,6 +28,7 @@ export function Header({
   mounted,
   lastSyncAt,
   syncTone,
+  hasDelayedProvider = false,
   toast,
 }: HeaderProps) {
   return (
@@ -80,6 +82,16 @@ export function Header({
 
         <div className="flex-1" />
 
+        {mounted && hasDelayedProvider && (
+          <span
+            className="hidden md:inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-300"
+            title="One or more arena feeds have not synced in over 2 hours. Verify spot counts on the city site."
+          >
+            <span className="size-1.5 rounded-full bg-amber-500" aria-hidden />
+            Sync delayed · verify on city site
+          </span>
+        )}
+
         {/* Map View Toggle */}
         <Link
           href="/map"
@@ -114,9 +126,16 @@ export function Header({
                   <span className="hidden min-[400px]:inline">Live · </span>synced
                 </>
               ) : lastSyncAt ? (
-                <>
-                  <span className="hidden min-[400px]:inline">Live · </span>synced {formatTime(lastSyncAt)}
-                </>
+                hasDelayedProvider ? (
+                  <>
+                    <span className="hidden min-[400px]:inline">Sync delayed · </span>
+                    {formatTime(lastSyncAt)}
+                  </>
+                ) : (
+                  <>
+                    <span className="hidden min-[400px]:inline">Live · </span>synced {formatTime(lastSyncAt)}
+                  </>
+                )
               ) : (
                 "Awaiting first sync"
               )}

@@ -9,7 +9,7 @@
  * Rate limits and politeness delays are preserved per provider network.
  * Sessions from all workers are aggregated and upserted into Supabase in batched chunks.
  */
-import type { PrismaClient } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
 import { FACILITIES, type FacilitySeed } from "../domain";
 import { collectActiveNet, resetActiveNetCache } from "./activenet";
 import { fetchBurnabySessions } from "./burnaby";
@@ -94,11 +94,26 @@ export interface WorkerResult {
   error?: string;
 }
 
+export type ProviderKey = "activenet" | "perfectmind" | "daysmart";
+export type ProviderSyncStatus = "ok" | "partial" | "failed";
+
+export interface ProviderStatusEntry {
+  status: ProviderSyncStatus;
+  lastSuccessAt: string | null;
+  collected: number;
+  failedFacilities: number;
+  totalFacilities: number;
+  error?: string;
+}
+
+export type ProviderStatusMap = Record<ProviderKey, ProviderStatusEntry>;
+
 export interface IngestReport {
   startedAt: Date;
   finishedAt: Date;
   status: "ok" | "partial" | "failed";
   results: FacilityResult[];
+  providerStatus?: ProviderStatusMap;
   transitionedSessions?: Array<{ sessionKey: string; openSpots: number; bookingUrl: string }>;
 }
 
@@ -413,6 +428,14 @@ export async function runIngestion(prisma: PrismaClient, opts: IngestOptions): P
     to: new Date(startedAt.getTime() + opts.days * 86_400_000),
   };
 
+  const previousRun = await prisma.syncRun.findFirst({
+    where: { finishedAt: { not: null } },
+    select: { finishedAt: true, providerStatus: true },
+    orderBy: { finishedAt: "desc" },
+  });
+  const previousProviderStatus =
+    (previousRun?.providerStatus as Partial<ProviderStatusMap> | null) ?? null;
+
   const run = await prisma.syncRun.create({
     data: { status: "running" },
     select: { id: true },
@@ -638,14 +661,83 @@ export async function runIngestion(prisma: PrismaClient, opts: IngestOptions): P
   const finishedAt = new Date();
   const upserted = results.reduce((n, r) => n + r.created + r.updated, 0);
 
+  const buildProviderEntry = (
+    key: ProviderKey,
+    settled: PromiseSettledResult<WorkerResult>,
+  ): ProviderStatusEntry => {
+    const prev = previousProviderStatus?.[key];
+    const prevSuccess = prev?.lastSuccessAt ?? previousRun?.finishedAt?.toISOString() ?? null;
+
+    if (settled.status === "rejected") {
+      return {
+        status: "failed",
+        lastSuccessAt: prevSuccess,
+        collected: 0,
+        failedFacilities: 0,
+        totalFacilities: 0,
+        error: String(settled.reason),
+      };
+    }
+
+    const val = settled.value;
+    const facs = val.facilityResults;
+    if (opts.only?.length && facs.length === 0) {
+      return (
+        prev ?? {
+          status: "ok",
+          lastSuccessAt: prevSuccess,
+          collected: 0,
+          failedFacilities: 0,
+          totalFacilities: 0,
+        }
+      );
+    }
+
+    const failedFacs = facs.filter((f) => f.status === "failed").length;
+    const pStatus: ProviderSyncStatus =
+      facs.length === 0 || failedFacs === facs.length || Boolean(val.error)
+        ? "failed"
+        : failedFacs > 0
+        ? "partial"
+        : "ok";
+
+    return {
+      status: pStatus,
+      lastSuccessAt: pStatus !== "failed" ? finishedAt.toISOString() : prevSuccess,
+      collected: val.sessions.length,
+      failedFacilities: failedFacs,
+      totalFacilities: facs.length,
+      ...(val.error ? { error: val.error } : {}),
+    };
+  };
+
+  const providerStatus: ProviderStatusMap = {
+    activenet: buildProviderEntry("activenet", activeNetRes),
+    perfectmind: buildProviderEntry("perfectmind", perfectMindRes),
+    daysmart: buildProviderEntry("daysmart", daySmartRes),
+  };
+
   await prisma.syncRun.update({
     where: { id: run.id },
-    data: { finishedAt, status, upserted, log: lines.join("\n").slice(-20_000) },
+    data: {
+      finishedAt,
+      status,
+      upserted,
+      log: lines.join("\n").slice(-20_000),
+      providerStatus: providerStatus as unknown as Prisma.InputJsonValue,
+    },
     select: { id: true },
   });
 
   tee.info(
     `\nDone in ${((finishedAt.getTime() - startedAt.getTime()) / 1000).toFixed(1)}s • status=${status} • ${upserted} rows upserted across Metro Vancouver`,
   );
-  return { startedAt, finishedAt, status, results, transitionedSessions: allTransitioned };
+  return {
+    startedAt,
+    finishedAt,
+    status,
+    results,
+    providerStatus,
+    transitionedSessions: allTransitioned,
+  };
 }

@@ -312,6 +312,18 @@ export function ReportIssueModal({ session, isOpen, onClose }: ReportIssueModalP
                     )}
                   </button>
                 </div>
+                <div className="pt-1 text-center">
+                  <a
+                    href={`mailto:feedback@icefinder.ca?subject=${encodeURIComponent(
+                      `Wrong Info: [${session.facilitySlug}] ${session.rawTitle}`,
+                    )}&body=${encodeURIComponent(
+                      `Facility: ${session.facilitySlug}\nSession: ${session.rawTitle}\nStart Time: ${new Date(session.startTime).toISOString()}\nIssue: ${issueType}\nNotes: ${details}`,
+                    )}`}
+                    className="text-[11px] font-medium text-slate-500 underline underline-offset-2 hover:text-slate-700"
+                  >
+                    Or email feedback@icefinder.ca directly
+                  </a>
+                </div>
               </form>
             </div>
           )}

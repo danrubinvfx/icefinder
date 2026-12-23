@@ -44,10 +44,18 @@ export interface FacilityDTO {
   lng: number;
 }
 
+export type ProviderKey = "activenet" | "perfectmind" | "daysmart";
+
+export interface ProviderSyncInfo {
+  status: "ok" | "partial" | "failed";
+  lastSuccessAt: string | null;
+}
+
 export interface FeedPayload {
   sessions: SessionDTO[];
   facilities: FacilityDTO[];
   lastSync: { at: string; status: string } | null;
+  providerSync?: Partial<Record<ProviderKey, ProviderSyncInfo>>;
   generatedAt: string;
 }
 
@@ -133,7 +141,7 @@ const getCachedDbFeed = unstable_cache(
       }),
       prisma.syncRun.findFirst({
         where: { finishedAt: { not: null } },
-        select: { finishedAt: true, status: true },
+        select: { finishedAt: true, status: true, providerStatus: true },
         orderBy: { finishedAt: "desc" },
       }),
     ]);
@@ -207,6 +215,7 @@ const getCachedDbFeed = unstable_cache(
         lng: f.lng,
       })),
       lastSync: lastRun?.finishedAt ? { at: lastRun.finishedAt.toISOString(), status: lastRun.status } : null,
+      providerSync: (lastRun?.providerStatus as Partial<Record<ProviderKey, ProviderSyncInfo>> | null) ?? undefined,
       generatedAt: new Date(now).toISOString(),
     };
   },

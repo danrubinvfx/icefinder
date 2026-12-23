@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { track } from "@vercel/analytics";
 import {
@@ -18,6 +18,7 @@ import {
   DollarSign,
   Footprints,
   CheckCircle2,
+  Flag,
 } from "lucide-react";
 import { CATEGORY_SHORT, FACILITIES, isSpecialSession } from "@/lib/domain";
 import { FACILITY_CONTACTS } from "@/lib/facilities";
@@ -26,6 +27,7 @@ import { formatDayHeading, formatTimeRange } from "@/lib/time";
 import { resolveBookingUrl } from "@/lib/links";
 import type { SessionDTO } from "@/lib/queries";
 import { AddToCalendarMenu } from "./AddToCalendarMenu";
+import { ReportIssueModal } from "./ReportIssueModal";
 
 export interface SessionDetailsModalProps {
   session: SessionDTO;
@@ -52,6 +54,8 @@ function getRequirementBadgeStyle(req: string): string {
 }
 
 export function SessionDetailsModal({ session, isOpen, onClose }: SessionDetailsModalProps) {
+  const [reportOpen, setReportOpen] = useState(false);
+
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -205,7 +209,7 @@ export function SessionDetailsModal({ session, isOpen, onClose }: SessionDetails
                 <div className="flex items-start gap-2.5">
                   <span className="text-base select-none" aria-hidden>✨</span>
                   <p className="text-xs sm:text-sm font-semibold leading-relaxed text-amber-950">
-                    Special Schedule Ice Time — Found in facility schedule notices. This session is not listed on the city&apos;s online booking portal.
+                    Special Schedule Ice Time — Found in facility schedule notices. This session is not listed on the city&apos;s online booking portal. Admission is managed at the arena front desk. Always verify facility status before heading over.
                   </p>
                 </div>
               </div>
@@ -348,27 +352,37 @@ export function SessionDetailsModal({ session, isOpen, onClose }: SessionDetails
               </div>
             </div>
 
-            <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50 px-5 py-3">
-              {facility?.slug === "poirier" ? (
-                <Link
-                  href="/schedules/coquitlam-poirier"
-                  className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-800 transition"
+            <div className="flex items-center justify-between gap-2 border-t border-slate-100 bg-slate-50 px-5 py-3">
+              <div className="flex items-center gap-3">
+                {facility?.slug === "poirier" ? (
+                  <Link
+                    href="/schedules/coquitlam-poirier"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-800 transition"
+                  >
+                    Facility schedule
+                    <ExternalLink className="size-3" aria-hidden />
+                  </Link>
+                ) : facility?.scheduleUrl ? (
+                  <a
+                    href={facility.scheduleUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={handleOutboundClick}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-800 transition"
+                  >
+                    Facility schedule
+                    <ExternalLink className="size-3" aria-hidden />
+                  </a>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() => setReportOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 ring-1 ring-amber-200 transition cursor-pointer"
                 >
-                  Facility schedule
-                  <ExternalLink className="size-3" aria-hidden />
-                </Link>
-              ) : facility?.scheduleUrl ? (
-                <a
-                  href={facility.scheduleUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={handleOutboundClick}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-800 transition"
-                >
-                  Facility schedule
-                  <ExternalLink className="size-3" aria-hidden />
-                </a>
-              ) : null}
+                  <Flag className="size-3.5" aria-hidden />
+                  Report wrong info
+                </button>
+              </div>
               <button
                 type="button"
                 onClick={onClose}
@@ -594,7 +608,15 @@ export function SessionDetailsModal({ session, isOpen, onClose }: SessionDetails
               </div>
             </div>
 
-            <div className="flex justify-end border-t border-slate-100 bg-slate-50 px-5 py-3">
+            <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50 px-5 py-3">
+              <button
+                type="button"
+                onClick={() => setReportOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 ring-1 ring-amber-200 transition cursor-pointer"
+              >
+                <Flag className="size-3.5" aria-hidden />
+                Report wrong info
+              </button>
               <button
                 type="button"
                 onClick={onClose}
@@ -606,6 +628,7 @@ export function SessionDetailsModal({ session, isOpen, onClose }: SessionDetails
           </>
         )}
       </div>
+      <ReportIssueModal session={session} isOpen={reportOpen} onClose={() => setReportOpen(false)} />
     </div>
   );
 }

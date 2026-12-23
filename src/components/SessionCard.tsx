@@ -83,7 +83,7 @@ function getRequirementBadgeStyle(req: string): string {
   return "bg-amber-50/90 text-amber-900 ring-1 ring-amber-200/90 font-semibold";
 }
 
-export function CapacityChip({ s }: { s: SessionDTO }) {
+export function CapacityChip({ s, syncDelayed = false }: { s: SessionDTO; syncDelayed?: boolean }) {
   if (isSpecialSession(s)) {
     return (
       <span
@@ -112,6 +112,17 @@ export function CapacityChip({ s }: { s: SessionDTO }) {
       </span>
     );
   }
+  if (syncDelayed && s.source === "live") {
+    return (
+      <span
+        title="Feed sync is delayed over 2 hours. Verify live spots on the city site."
+        className="inline-flex h-7 items-center gap-1.5 rounded-full bg-amber-50 px-2.5 text-xs font-semibold text-amber-800 ring-1 ring-amber-300"
+      >
+        <span className="size-2 rounded-full bg-amber-500" aria-hidden />
+        Sync delayed · verify on city site
+      </span>
+    );
+  }
   if (s.openSpots <= 0) {
     return (
       <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-red-50 px-2.5 text-xs font-semibold text-red-700 ring-1 ring-red-200">
@@ -124,19 +135,27 @@ export function CapacityChip({ s }: { s: SessionDTO }) {
     return (
       <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-amber-50 px-2.5 text-xs font-semibold text-amber-800 ring-1 ring-amber-300">
         <span className="size-2 rounded-full bg-amber-500" aria-hidden />
-        {s.openSpots} spot{s.openSpots === 1 ? "" : "s"} left · Act fast
+        Live · {s.openSpots} spot{s.openSpots === 1 ? "" : "s"} left · Act fast
       </span>
     );
   }
   return (
     <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
       <span className="size-2 rounded-full bg-emerald-500" aria-hidden />
-      {s.openSpots} spots left
+      Live · {s.openSpots} spots left
     </span>
   );
 }
 
-export function SessionCard({ s, relUpdated }: { s: SessionDTO; relUpdated: string }) {
+export function SessionCard({
+  s,
+  relUpdated,
+  syncDelayed = false,
+}: {
+  s: SessionDTO;
+  relUpdated: string;
+  syncDelayed?: boolean;
+}) {
   const [modalOpen, setModalOpen] = useState(false);
   const [alertModalOpen, setAlertModalOpen] = useState(false);
   const [reportModalOpen, setReportModalOpen] = useState(false);
@@ -460,7 +479,7 @@ export function SessionCard({ s, relUpdated }: { s: SessionDTO; relUpdated: stri
           </div>
 
           <div className="flex items-center justify-between gap-3 sm:flex-col sm:items-end sm:justify-center">
-            <CapacityChip s={s} />
+            <CapacityChip s={s} syncDelayed={syncDelayed} />
             {isSpecial ? (
               <button
                 type="button"
@@ -537,6 +556,8 @@ export function SessionCard({ s, relUpdated }: { s: SessionDTO; relUpdated: stri
               ? "⭐ Special Schedule · Offline Notice"
               : s.source === "schedule"
               ? "Published schedule"
+              : syncDelayed && s.source === "live"
+              ? "Sync delayed · verify on city site"
               : `Spots updated ${relUpdated}`}
           </p>
           <div className="flex items-center gap-3">

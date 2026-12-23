@@ -16,7 +16,7 @@ import {
   type Municipality,
 } from "@/lib/domain";
 import { SURREY_PERFECTMIND_SKATING_CALENDAR_URL } from "@/lib/links";
-import type { FeedPayload, SessionDTO } from "@/lib/queries";
+import type { FeedPayload, ProviderKey, SessionDTO } from "@/lib/queries";
 import type { SkateSharpeningInfo } from "@/lib/facilities";
 import {
   addDaysYmd,
@@ -40,6 +40,14 @@ type DateMode = "today" | "tomorrow" | "3days" | "week" | "weekend" | "pick";
 type CategoryFilter = "all" | Category;
 
 const REFRESH_MS = 300_000;
+const STALE_SYNC_MS = 2 * 3_600_000; // 2 hours
+
+function providerForPlatform(platform: string): ProviderKey | null {
+  if (platform === "activenet") return "activenet";
+  if (platform === "perfectmind") return "perfectmind";
+  if (platform === "canlan" || platform === "daysmart") return "daysmart";
+  return null;
+}
 
 function Pill({
   active,
@@ -480,7 +488,24 @@ export function IceFinderApp({
 
   const lastSyncAt = feed.lastSync?.at;
   const syncAgeMin = lastSyncAt ? (now - new Date(lastSyncAt).getTime()) / 60_000 : Infinity;
-  const syncTone = syncAgeMin < 30 ? "fresh" : syncAgeMin < 180 ? "stale" : "old";
+
+  const delayedProviders = useMemo(() => {
+    const delayed = new Set<ProviderKey>();
+    const providers: ProviderKey[] = ["activenet", "perfectmind", "daysmart"];
+    for (const p of providers) {
+      const info = feed.providerSync?.[p];
+      const ts = info?.lastSuccessAt ?? lastSyncAt;
+      if (info?.status === "failed" && !info.lastSuccessAt) {
+        delayed.add(p);
+      } else if (ts && now - new Date(ts).getTime() > STALE_SYNC_MS) {
+        delayed.add(p);
+      }
+    }
+    return delayed;
+  }, [feed.providerSync, lastSyncAt, now]);
+
+  const hasDelayedProvider = delayedProviders.size > 0;
+  const syncTone = hasDelayedProvider ? "stale" : syncAgeMin < 30 ? "fresh" : syncAgeMin <= 120 ? "stale" : "old";
 
   const openPicker = () => {
     const el = dateInputRef.current;
@@ -532,6 +557,7 @@ export function IceFinderApp({
         mounted={mounted}
         lastSyncAt={lastSyncAt}
         syncTone={syncTone}
+        hasDelayedProvider={hasDelayedProvider}
         toast={toast}
       />
 
@@ -1035,9 +1061,18 @@ export function IceFinderApp({
                   </div>
                 </div>
               )}
-              {sessions.map((s) => (
-                <SessionCard key={s.id} s={s} relUpdated={relativeTime(s.updatedAt, now)} />
-              ))}
+              {sessions.map((s) => {
+                const provider = providerForPlatform(s.bookingPlatform);
+                const syncDelayed = Boolean(mounted && provider && delayedProviders.has(provider));
+                return (
+                  <SessionCard
+                    key={s.id}
+                    s={s}
+                    relUpdated={relativeTime(s.updatedAt, now)}
+                    syncDelayed={syncDelayed}
+                  />
+                );
+              })}
             </section>
           ))
         )}
