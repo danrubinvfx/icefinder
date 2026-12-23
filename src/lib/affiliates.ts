@@ -38,6 +38,17 @@ export const AFFILIATE_PARTNERS: readonly AffiliatePartner[] = [
   },
 ] as const;
 
+const ANKLE_GEL_SLEEVES: AffiliatePartner = {
+  id: "amazon-ankle-gel-sleeves",
+  title: "Ankle Gel Sleeves & Lace-Bite Pads",
+  tagline: "Silicone gel sleeves that prevent ankle blisters and boot pressure.",
+  categories: ["figure_buyon", "hockey_dropin", "stick_and_puck"],
+  badge: "Protection",
+  ctaLabel: "View on Amazon.ca",
+  url: "https://www.amazon.ca/s?k=figure+skating+ankle+gel+sleeve+bunga+pads&tag=icefinder-20",
+  isAmazon: true,
+};
+
 /**
  * Modular "Rink Bag Essentials" Amazon.ca Associates (`icefinder-20`) slots,
  * split into independent category-specific lists.
@@ -94,6 +105,7 @@ export const FIGURE_SKATING_GEAR: readonly AffiliatePartner[] = [
     url: "https://www.amazon.ca/s?k=figure+skating+gel+knee+pads&tag=icefinder-20",
     isAmazon: true,
   },
+  ANKLE_GEL_SLEEVES,
 ] as const;
 
 export const HOCKEY_GEAR: readonly AffiliatePartner[] = [
@@ -147,6 +159,7 @@ export const HOCKEY_GEAR: readonly AffiliatePartner[] = [
     url: "https://www.amazon.ca/s?k=waxed+hockey+skate+laces&tag=icefinder-20",
     isAmazon: true,
   },
+  ANKLE_GEL_SLEEVES,
 ] as const;
 
 export const AMAZON_GEAR_ITEMS: readonly AffiliatePartner[] = [
@@ -176,9 +189,18 @@ export function getHockeyGear(): readonly AffiliatePartner[] {
  * before partner or Amazon.ca links are configured.
  */
 export function getActiveAffiliatesForCategory(category: string): AffiliatePartner[] {
+  const seen = new Set<string>();
   return [...AFFILIATE_PARTNERS, ...FIGURE_SKATING_GEAR, ...HOCKEY_GEAR].filter(
-    (partner) =>
-      partner.url.trim() !== "" &&
-      partner.categories.includes(category as AffiliateCategory),
+    (partner) => {
+      if (
+        partner.url.trim() === "" ||
+        !partner.categories.includes(category as AffiliateCategory) ||
+        seen.has(partner.id)
+      ) {
+        return false;
+      }
+      seen.add(partner.id);
+      return true;
+    },
   );
 }
