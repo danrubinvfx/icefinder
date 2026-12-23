@@ -21,6 +21,7 @@ import { publicSkateScheduleFor } from "./mock";
 import { fetchPoirierSessions, poirierSessionKey } from "./poirier";
 import type { IngestLogger, IngestWindow, NormalizedSession } from "./types";
 import { sessionKey } from "../normalize";
+import { notifyConsecutiveProviderFailure } from "../alerts/provider-health";
 
 export const POLITE_FACILITY_COOLDOWN_MS = 1500;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -100,6 +101,7 @@ export type ProviderSyncStatus = "ok" | "partial" | "failed";
 export interface ProviderStatusEntry {
   status: ProviderSyncStatus;
   lastSuccessAt: string | null;
+  consecutiveFailures: number;
   collected: number;
   failedFacilities: number;
   totalFacilities: number;
@@ -667,11 +669,13 @@ export async function runIngestion(prisma: PrismaClient, opts: IngestOptions): P
   ): ProviderStatusEntry => {
     const prev = previousProviderStatus?.[key];
     const prevSuccess = prev?.lastSuccessAt ?? previousRun?.finishedAt?.toISOString() ?? null;
+    const prevFailures = prev?.consecutiveFailures ?? 0;
 
     if (settled.status === "rejected") {
       return {
         status: "failed",
         lastSuccessAt: prevSuccess,
+        consecutiveFailures: prevFailures + 1,
         collected: 0,
         failedFacilities: 0,
         totalFacilities: 0,
@@ -686,6 +690,7 @@ export async function runIngestion(prisma: PrismaClient, opts: IngestOptions): P
         prev ?? {
           status: "ok",
           lastSuccessAt: prevSuccess,
+          consecutiveFailures: prevFailures,
           collected: 0,
           failedFacilities: 0,
           totalFacilities: 0,
@@ -701,13 +706,20 @@ export async function runIngestion(prisma: PrismaClient, opts: IngestOptions): P
         ? "partial"
         : "ok";
 
+    const facilityErrors = facs
+      .filter((f) => f.status === "failed" && f.error)
+      .map((f) => `${f.slug}: ${f.error}`)
+      .join("; ");
+    const combinedError = [val.error, facilityErrors].filter(Boolean).join(" | ");
+
     return {
       status: pStatus,
       lastSuccessAt: pStatus !== "failed" ? finishedAt.toISOString() : prevSuccess,
+      consecutiveFailures: pStatus === "failed" ? prevFailures + 1 : 0,
       collected: val.sessions.length,
       failedFacilities: failedFacs,
       totalFacilities: facs.length,
-      ...(val.error ? { error: val.error } : {}),
+      ...(combinedError ? { error: combinedError } : {}),
     };
   };
 
@@ -728,6 +740,24 @@ export async function runIngestion(prisma: PrismaClient, opts: IngestOptions): P
     },
     select: { id: true },
   });
+
+  // Notify admin on consecutive provider failures (2x, 6x, 10x, ...), non-blocking
+  for (const key of ["activenet", "perfectmind", "daysmart"] as const) {
+    const entry = providerStatus[key];
+    if (entry.status === "failed") {
+      const alertRes = await notifyConsecutiveProviderFailure({
+        provider: key,
+        consecutiveFailures: entry.consecutiveFailures,
+        errorMessage: entry.error,
+        lastSuccessAt: entry.lastSuccessAt,
+      });
+      if (alertRes.sent) {
+        tee.warn(
+          `🚨 Sent consecutive failure alert for ${key} (${entry.consecutiveFailures}x in a row).`,
+        );
+      }
+    }
+  }
 
   tee.info(
     `\nDone in ${((finishedAt.getTime() - startedAt.getTime()) / 1000).toFixed(1)}s • status=${status} • ${upserted} rows upserted across Metro Vancouver`,
