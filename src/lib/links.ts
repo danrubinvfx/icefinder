@@ -262,9 +262,13 @@ export const RICHMOND_PERFECTMIND_REGISTRATION_URL =
 
 export const RICHMOND_ARENAS_FALLBACK_URL = "https://www.richmond.ca/arenas";
 
+export const RICHMOND_OVAL_DROPIN_URL =
+  "https://richmondoval.ca/drop_ins/drop-in-ice/";
+
 export const RICHMOND_FACILITY_URLS: Record<string, string> = {
   "richmond-ice-centre": RICHMOND_ICE_CENTRE_CALENDAR_URL,
   minoru: RICHMOND_MINORU_CALENDAR_URL,
+  "richmond-oval": RICHMOND_OVAL_DROPIN_URL,
 };
 
 export const RICHMOND_PERFECTMIND_CALENDAR_URL =
@@ -575,7 +579,10 @@ export function resolveBookingUrl(opts: {
     return getVancouverFallbackUrl(category, facilitySlug);
   }
 
-  // 3. Richmond (PerfectMind)
+  // 3. Richmond (PerfectMind & Richmond Olympic Oval Mindbody)
+  if (facilitySlug === "richmond-oval") {
+    return RICHMOND_OVAL_DROPIN_URL;
+  }
   if (municipality === "Richmond" || (facilitySlug && ["richmond-ice-centre", "minoru"].includes(facilitySlug))) {
     if (facilitySlug === "minoru") {
       return RICHMOND_MINORU_CALENDAR_URL;

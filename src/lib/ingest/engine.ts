@@ -17,6 +17,7 @@ import { collectVancouver, resetVancouverCache } from "./vancouver";
 import { collectPerfectMind, resetPerfectMindCache } from "./perfectmind";
 import { collectCanlan } from "./canlan";
 import { collectPlanetIce } from "./planetice";
+import { collectRichmondOval } from "./richmondOval";
 import { publicSkateScheduleFor } from "./mock";
 import { fetchPoirierSessions, poirierSessionKey } from "./poirier";
 import type { IngestLogger, IngestWindow, NormalizedSession } from "./types";
@@ -66,6 +67,10 @@ export const DAYSMART_FACILITY_SLUGS = [
   "planet-ice-maple-ridge",
 ] as const;
 
+export const MINDBODY_FACILITY_SLUGS = [
+  "richmond-oval",
+] as const;
+
 export interface IngestOptions {
   mode: "auto" | "live" | "mock"; // auto = live with per-rink mock fallback
   days: number;
@@ -88,7 +93,7 @@ export interface FacilityResult {
 }
 
 export interface WorkerResult {
-  network: "ActiveNet" | "PerfectMind" | "DaySmart";
+  network: "ActiveNet" | "PerfectMind" | "DaySmart" | "Mindbody";
   sessions: NormalizedSession[];
   facilityResults: FacilityResult[];
   seenIdsByFacility: Map<string, string[]>;
@@ -137,6 +142,7 @@ function collectorFor(f: FacilitySeed) {
       return fetchPoirierSessions(window.from, window.to);
     };
   }
+  if (f.slug === "richmond-oval" || f.bookingPlatform === "mindbody") return collectRichmondOval;
   if (f.bookingPlatform === "canlan") return collectCanlan;
   if (f.bookingPlatform === "daysmart") return collectPlanetIce;
   if (f.bookingPlatform === "perfectmind") return collectPerfectMind;
@@ -422,6 +428,72 @@ export async function runDaySmartIngest(
   return workerResult;
 }
 
+/**
+ * Worker 4: Mindbody / HealCode (Richmond Olympic Oval)
+ */
+export async function runMindbodyIngest(
+  arg1?: PrismaClient | RunnerOptions,
+  arg2?: RunnerOptions | IngestLogger,
+  arg3?: IngestLogger,
+): Promise<WorkerResult> {
+  const { opts, log, window } = resolveRunnerParams(arg1, arg2, arg3);
+  const mode = opts.mode ?? "auto";
+
+  const facilities = FACILITIES.filter(
+    (f) =>
+      (MINDBODY_FACILITY_SLUGS as readonly string[]).includes(f.slug) &&
+      (!opts.only?.length || opts.only.includes(f.slug)),
+  );
+
+  const workerResult: WorkerResult = {
+    network: "Mindbody",
+    sessions: [],
+    facilityResults: [],
+    seenIdsByFacility: new Map(),
+  };
+
+  try {
+    for (let i = 0; i < facilities.length; i++) {
+      const facility = facilities[i];
+      if (i > 0 && mode !== "mock") {
+        await sleep(POLITE_FACILITY_COOLDOWN_MS);
+      }
+      const facResult: FacilityResult = {
+        slug: facility.slug,
+        status: "failed",
+        collected: 0,
+        created: 0,
+        updated: 0,
+        pruned: 0,
+      };
+
+      log.info(`[Mindbody] ▶ ${facility.name} (${facility.municipality}) [${facility.bookingPlatform}]`);
+
+      try {
+        const primary = await collectorFor(facility)(facility, window, log);
+        facResult.status = "live";
+        log.info(`  [Mindbody] ✓ live: ${primary.length} normalized sessions`);
+
+        const sessions = mergeByKey(primary, publicSkateScheduleFor(facility, window));
+        facResult.collected = sessions.length;
+        const seenIds = sessions.map((s) => getSessionId(s));
+        workerResult.seenIdsByFacility.set(facility.slug, seenIds);
+        workerResult.sessions.push(...sessions);
+      } catch (err) {
+        facResult.status = "failed";
+        facResult.error = (err as Error).message;
+        log.error(`  [Mindbody] ✗ ${facility.slug} failed: ${facResult.error}`);
+      }
+      workerResult.facilityResults.push(facResult);
+    }
+  } catch (workerErr) {
+    workerResult.error = (workerErr as Error).message;
+    log.error(`[Mindbody] Worker error: ${workerResult.error}`);
+  }
+
+  return workerResult;
+}
+
 export async function runIngestion(prisma: PrismaClient, opts: IngestOptions): Promise<IngestReport> {
   const log = opts.logger ?? consoleLogger;
   const startedAt = new Date();
@@ -501,13 +573,14 @@ export async function runIngestion(prisma: PrismaClient, opts: IngestOptions): P
     }
   }
 
-  tee.info(`Starting concurrent provider sweeps (ActiveNet, PerfectMind, DaySmart)...`);
+  tee.info(`Starting concurrent provider sweeps (ActiveNet, PerfectMind, DaySmart, Mindbody)...`);
 
   // Execute sweeps concurrently across independent software networks
-  const [activeNetRes, perfectMindRes, daySmartRes] = await Promise.allSettled([
+  const [activeNetRes, perfectMindRes, daySmartRes, mindbodyRes] = await Promise.allSettled([
     runActiveNetIngest({ ...opts, window }, tee),
     runPerfectMindIngest({ ...opts, window }, tee),
     runDaySmartIngest({ ...opts, window }, tee),
+    runMindbodyIngest({ ...opts, window }, tee),
   ]);
 
   const allSessions: NormalizedSession[] = [];
@@ -518,6 +591,7 @@ export async function runIngestion(prisma: PrismaClient, opts: IngestOptions): P
     { name: "ActiveNet", res: activeNetRes },
     { name: "PerfectMind", res: perfectMindRes },
     { name: "DaySmart", res: daySmartRes },
+    { name: "Mindbody", res: mindbodyRes },
   ];
 
   for (const worker of settledWorkers) {

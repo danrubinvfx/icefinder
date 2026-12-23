@@ -194,6 +194,17 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     lng: -123.1417,
     aliases: [],
   },
+  'richmond-oval': {
+    slug: 'richmond-oval',
+    name: 'Richmond Olympic Oval',
+    municipality: 'Richmond',
+    address: '6111 River Rd, Richmond, BC',
+    phone: '(778) 296-1400',
+    scheduleUrl: 'https://richmondoval.ca/drop_ins/drop-in-ice/',
+    lat: 49.1747,
+    lng: -123.1511,
+    aliases: ['Richmond Oval', 'The Oval', 'ROO'],
+  },
   // Vancouver (Park Board)
   'britannia': {
     slug: 'britannia',
@@ -510,6 +521,7 @@ export const FACILITY_SHEETS: Record<string, number> = {
   'karen-magnussen': 1,
   'richmond-ice-centre': 6,
   'minoru': 2,
+  'richmond-oval': 2,
   'britannia': 1,
   'hillcrest': 1,
   'kitsilano': 1,

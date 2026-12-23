@@ -22,6 +22,7 @@ import {
   runActiveNetIngest,
   runPerfectMindIngest,
   runDaySmartIngest,
+  runMindbodyIngest,
   POLITE_FACILITY_COOLDOWN_MS,
   type IngestOptions,
 } from "../src/lib/ingest/engine";
@@ -31,6 +32,7 @@ import {
   COQUITLAM_PERFECTMIND_PUBLIC_SKATE_CALENDAR_URL,
   RICHMOND_ICE_CENTRE_CALENDAR_URL,
   RICHMOND_MINORU_CALENDAR_URL,
+  RICHMOND_OVAL_DROPIN_URL,
   SURREY_PERFECTMIND_SKATING_CALENDAR_URL,
   NVRC_DROPIN_SCHEDULES_URL,
   getWestVancouverUrl,
@@ -42,7 +44,7 @@ import { FACILITY_CONTACTS } from "../src/lib/facilities";
 import { generateOutdoorSessions, OUTDOOR_FACILITY_SLUGS } from "../src/lib/schedules/outdoor";
 import { checkAndDispatchAlerts, type TransitionedSession } from "../src/lib/alerts/dispatcher";
 
-export { runActiveNetIngest, runPerfectMindIngest, runDaySmartIngest };
+export { runActiveNetIngest, runPerfectMindIngest, runDaySmartIngest, runMindbodyIngest };
 
 function arg(name: string): string | undefined {
   const i = process.argv.indexOf(`--${name}`);
@@ -168,6 +170,8 @@ async function sanitizeAllDatabaseRows(prismaClient: PrismaClient) {
             municipality: s.facility.municipality,
             source: s.source,
           })
+        : s.facility.slug === "richmond-oval"
+        ? RICHMOND_OVAL_DROPIN_URL
         : s.facility.slug === "minoru"
         ? RICHMOND_MINORU_CALENDAR_URL
         : s.facility.municipality === "Richmond" || s.facility.slug === "richmond-ice-centre"

@@ -94,7 +94,7 @@ export function municipalityToTab(municipality: string): Municipality {
   return municipality as Municipality;
 }
 
-export type BookingPlatform = "activenet" | "canlan" | "perfectmind" | "daysmart" | "outdoor";
+export type BookingPlatform = "activenet" | "canlan" | "perfectmind" | "daysmart" | "mindbody" | "outdoor";
 
 export interface FacilitySeed {
   slug: string;
@@ -260,6 +260,17 @@ export const FACILITIES: FacilitySeed[] = [
     lat: 49.1633,
     lng: -123.1417,
     bookingPlatform: "perfectmind",
+  },
+  {
+    slug: "richmond-oval",
+    name: "Richmond Olympic Oval",
+    shortName: "Richmond Oval",
+    municipality: "Richmond",
+    address: "6111 River Rd, Richmond, BC",
+    lat: 49.1747,
+    lng: -123.1511,
+    bookingPlatform: "mindbody",
+    sheets: 2,
   },
 
   // ── Delta (PerfectMind) ─────────────────────────────────────────────────
