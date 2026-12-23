@@ -2,6 +2,40 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, ShieldCheck, ShoppingBag, Sparkles } from "lucide-react";
 import { Footer } from "@/components/Footer";
+import { PopularGearStrip, type PopularGearItem } from "@/components/PopularGearStrip";
+import {
+  FIGURE_SKATING_GEAR,
+  HOCKEY_GEAR,
+  type AffiliateCategory,
+  type AffiliatePartner,
+} from "@/lib/affiliates";
+
+const POPULAR_FIGURE_IDS = [
+  "amazon-guardog-solidz",
+  "amazon-figure-tights",
+  "amazon-mondor-gloves",
+] as const;
+
+const POPULAR_HOCKEY_IDS = [
+  "amazon-howies-soakers",
+  "amazon-elite-pro-guards",
+  "amazon-captodor-spray",
+] as const;
+
+function pickPopularItems(
+  source: readonly AffiliatePartner[],
+  ids: readonly string[],
+  sport: "Figure" | "Hockey",
+  category: AffiliateCategory,
+): PopularGearItem[] {
+  const byId = new Map(source.map((item) => [item.id, item]));
+  return ids.flatMap((id) => {
+    const partner = byId.get(id);
+    return partner && partner.url.trim() !== ""
+      ? [{ partner, sport, category }]
+      : [];
+  });
+}
 
 export const metadata: Metadata = {
   title: {
@@ -24,6 +58,21 @@ export const metadata: Metadata = {
 };
 
 export default function GearHubPage() {
+  const popularItems: PopularGearItem[] = [
+    ...pickPopularItems(
+      FIGURE_SKATING_GEAR,
+      POPULAR_FIGURE_IDS,
+      "Figure",
+      "figure_buyon",
+    ),
+    ...pickPopularItems(
+      HOCKEY_GEAR,
+      POPULAR_HOCKEY_IDS,
+      "Hockey",
+      "hockey_dropin",
+    ),
+  ];
+
   return (
     <div className="min-h-dvh bg-slate-50 text-slate-900">
       <header className="border-b border-slate-200 bg-ice-900 text-white">
@@ -53,6 +102,8 @@ export default function GearHubPage() {
       </header>
 
       <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 space-y-8">
+        <PopularGearStrip items={popularItems} />
+
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <Link
             href="/gear/figure-skating"
@@ -71,7 +122,7 @@ export default function GearHubPage() {
               </p>
             </div>
             <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-ice-700 group-hover:text-ice-900">
-              Browse Figure Skating Essentials
+              Browse All Figure Skating Gear
               <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
             </span>
           </Link>
@@ -93,7 +144,7 @@ export default function GearHubPage() {
               </p>
             </div>
             <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-ice-700 group-hover:text-ice-900">
-              Browse Hockey Essentials
+              Browse All Hockey Gear
               <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
             </span>
           </Link>
