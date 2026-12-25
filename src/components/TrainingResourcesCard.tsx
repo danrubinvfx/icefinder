@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { ExternalLink, PlayCircle, ShoppingBag } from "lucide-react";
 import { getActiveAffiliatesForCategory } from "@/lib/affiliates";
-import { trackAffiliateClick } from "@/lib/analytics";
+import {
+  normalizeAffiliateCategory,
+  trackAffiliateClick,
+} from "@/lib/analytics";
 
 interface TrainingResourcesCardProps {
   category: string;
@@ -64,7 +67,13 @@ export function TrainingResourcesCard({ category }: TrainingResourcesCardProps) 
               href={item.url}
               target="_blank"
               rel="sponsored nofollow noopener"
-              onClick={() => trackAffiliateClick({ partner: item.id, category })}
+              onClick={() =>
+                trackAffiliateClick({
+                  partner: item.id,
+                  category: normalizeAffiliateCategory(category),
+                  placement: "training_card",
+                })
+              }
               className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-ice-900 px-4 text-xs font-semibold text-white shadow-xs transition hover:bg-ice-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-ice-500"
             >
               {item.ctaLabel}

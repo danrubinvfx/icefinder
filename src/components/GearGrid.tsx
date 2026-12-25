@@ -53,7 +53,11 @@ export function GearGrid({ items, category }: GearGridProps) {
                   target="_blank"
                   rel="sponsored nofollow noopener"
                   onClick={() =>
-                    trackAffiliateClick({ partner: item.id, category })
+                    trackAffiliateClick({
+                      partner: item.id,
+                      category,
+                      placement: "gear_card",
+                    })
                   }
                   className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-ice-900 px-4 text-xs font-semibold text-white shadow-xs transition hover:bg-ice-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-ice-500"
                 >

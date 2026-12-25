@@ -72,7 +72,11 @@ export function PopularGearStrip({ items }: PopularGearStripProps) {
               target="_blank"
               rel="sponsored nofollow noopener"
               onClick={() =>
-                trackAffiliateClick({ partner: partner.id, category })
+                trackAffiliateClick({
+                  partner: partner.id,
+                  category,
+                  placement: "gear_top_strip",
+                })
               }
               className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl bg-ice-900 px-3.5 text-xs font-semibold text-white shadow-xs transition hover:bg-ice-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-ice-500"
             >

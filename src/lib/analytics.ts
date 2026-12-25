@@ -55,15 +55,53 @@ export function trackSessionShare(payload: {
   }
 }
 
+export type AffiliateSportCategory =
+  | "hockey_dropin"
+  | "stick_and_puck"
+  | "figure_buyon"
+  | "public_skate"
+  | "all";
+
+export type AffiliatePlacement =
+  | "floating_pill"
+  | "gear_top_strip"
+  | "gear_card"
+  | "training_card";
+
+const VALID_AFFILIATE_CATEGORIES: ReadonlySet<string> = new Set<AffiliateSportCategory>([
+  "hockey_dropin",
+  "stick_and_puck",
+  "figure_buyon",
+  "public_skate",
+  "all",
+]);
+
+export function normalizeAffiliateCategory(category?: string | null): AffiliateSportCategory {
+  if (category && VALID_AFFILIATE_CATEGORIES.has(category)) {
+    return category as AffiliateSportCategory;
+  }
+  return "all";
+}
+
 export function trackAffiliateClick(payload: {
   partner: string;
-  category: string;
+  category: AffiliateSportCategory;
+  page?: string;
+  placement: AffiliatePlacement;
 }) {
   recordEngagement(1);
+  const category = normalizeAffiliateCategory(payload.category);
+  const page =
+    payload.page ??
+    (typeof window !== "undefined" ? window.location.pathname : "/");
+  const placement = payload.placement;
+
   try {
     track("affiliate_click", {
       partner: payload.partner,
-      category: payload.category,
+      category,
+      page,
+      placement,
     });
   } catch (err) {
     console.warn("Analytics tracking error:", err);
@@ -73,8 +111,9 @@ export function trackAffiliateClick(payload: {
   try {
     const body = JSON.stringify({
       partner: payload.partner,
-      category: payload.category,
-      page: window.location.pathname,
+      category,
+      page,
+      placement,
     });
     const sent =
       typeof navigator !== "undefined" &&

@@ -3,16 +3,45 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ShoppingBag } from "lucide-react";
-import { trackAffiliateClick } from "@/lib/analytics";
+import {
+  trackAffiliateClick,
+  type AffiliateSportCategory,
+} from "@/lib/analytics";
 
-function getGearDestination(pathname: string): { href: string; label: string } {
+function getGearDestination(pathname: string): {
+  href: string;
+  label: string;
+  category: AffiliateSportCategory;
+} {
   if (pathname === "/figure-skating") {
-    return { href: "/gear/figure-skating", label: "Figure Gear" };
+    return {
+      href: "/gear/figure-skating",
+      label: "Figure Gear",
+      category: "figure_buyon",
+    };
   }
-  if (pathname === "/drop-in-hockey" || pathname === "/stick-and-puck") {
-    return { href: "/gear/hockey", label: "Hockey Gear" };
+  if (pathname === "/drop-in-hockey") {
+    return {
+      href: "/gear/hockey",
+      label: "Hockey Gear",
+      category: "hockey_dropin",
+    };
   }
-  return { href: "/gear", label: "Rink Gear" };
+  if (pathname === "/stick-and-puck") {
+    return {
+      href: "/gear/hockey",
+      label: "Hockey Gear",
+      category: "stick_and_puck",
+    };
+  }
+  if (pathname === "/public-skate") {
+    return {
+      href: "/gear",
+      label: "Rink Gear",
+      category: "public_skate",
+    };
+  }
+  return { href: "/gear", label: "Rink Gear", category: "all" };
 }
 
 export function FloatingGearPill() {
@@ -22,7 +51,7 @@ export function FloatingGearPill() {
     return null;
   }
 
-  const { href, label } = getGearDestination(pathname);
+  const { href, label, category } = getGearDestination(pathname);
 
   return (
     <Link
@@ -30,7 +59,9 @@ export function FloatingGearPill() {
       onClick={() =>
         trackAffiliateClick({
           partner: "floating-gear-pill",
-          category: pathname,
+          category,
+          page: pathname,
+          placement: "floating_pill",
         })
       }
       className="fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] right-4 z-40 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-slate-900/95 px-4 py-2.5 text-sm font-semibold text-white shadow-lg ring-1 ring-white/15 backdrop-blur-md transition hover:bg-slate-800 active:scale-95"

@@ -10,16 +10,16 @@ import {
   type AffiliatePartner,
 } from "@/lib/affiliates";
 
-const POPULAR_FIGURE_IDS = [
-  "amazon-guardog-solidz",
-  "amazon-figure-tights",
-  "amazon-mondor-gloves",
+const POPULAR_HOCKEY_IDS = [
+  "amazon-elite-pro-guards",
+  "amazon-howies-soakers",
+  "amazon-waxed-laces",
 ] as const;
 
-const POPULAR_HOCKEY_IDS = [
-  "amazon-howies-soakers",
-  "amazon-elite-pro-guards",
-  "amazon-captodor-spray",
+const POPULAR_FIGURE_IDS = [
+  "amazon-figure-tights",
+  "amazon-guardog-solidz",
+  "amazon-mondor-gloves",
 ] as const;
 
 function pickPopularItems(
@@ -60,16 +60,16 @@ export const metadata: Metadata = {
 export default function GearHubPage() {
   const popularItems: PopularGearItem[] = [
     ...pickPopularItems(
-      FIGURE_SKATING_GEAR,
-      POPULAR_FIGURE_IDS,
-      "Figure",
-      "figure_buyon",
-    ),
-    ...pickPopularItems(
       HOCKEY_GEAR,
       POPULAR_HOCKEY_IDS,
       "Hockey",
       "hockey_dropin",
+    ),
+    ...pickPopularItems(
+      FIGURE_SKATING_GEAR,
+      POPULAR_FIGURE_IDS,
+      "Figure",
+      "figure_buyon",
     ),
   ];
 
