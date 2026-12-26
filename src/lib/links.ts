@@ -382,18 +382,32 @@ export function getWestVancouverUrl(activityId?: number | string | null): string
   return WEST_VANCOUVER_SEARCH_URL;
 }
 
-// ── New Westminster (ActiveNet) ─────────────────────────────────────────
-export const NEW_WESTMINSTER_SEARCH_URL =
-  "https://anc.ca.apm.activecommunities.com/newwestminster/activity/search?onlineSiteId=0&activity_keyword=skate&viewMode=list";
+// ── New Westminster (PerfectMind) ───────────────────────────────────────
+export const NEW_WESTMINSTER_PERFECTMIND_WIDGET_URL =
+  "https://cityofnewwestminster.perfectmind.com/23693/Clients/BookMe4?widgetId=f19d5162-f4c6-4835-97cf-d921891a98a4";
 
-export function getNewWestminsterDetailUrl(activityId: number | string): string {
-  const cleanId = String(activityId).replace(/^activenet:/i, "").replace(/\D/g, "");
-  return `https://anc.ca.apm.activecommunities.com/newwestminster/activity/search/detail/${cleanId}?onlineSiteId=0&from_original_cui=true`;
-}
+export const NEW_WESTMINSTER_HOCKEY_CALENDAR_URL =
+  "https://cityofnewwestminster.perfectmind.com/23693/Clients/BookMe4BookingPages/Classes?calendarId=8008f9e0-3515-4bfd-8e14-b56cc27c5341&widgetId=f19d5162-f4c6-4835-97cf-d921891a98a4&embed=False";
 
-export function getNewWestminsterUrl(activityId?: number | string | null): string {
-  if (activityId) return getNewWestminsterDetailUrl(activityId);
-  return NEW_WESTMINSTER_SEARCH_URL;
+export const NEW_WESTMINSTER_SKATING_CALENDAR_URL =
+  "https://cityofnewwestminster.perfectmind.com/23693/Clients/BookMe4BookingPages/Classes?calendarId=db250b43-ef6b-43c5-979e-3f3d1dab2d67&widgetId=f19d5162-f4c6-4835-97cf-d921891a98a4&embed=False";
+
+export const NEW_WESTMINSTER_SEARCH_URL = NEW_WESTMINSTER_SKATING_CALENDAR_URL;
+
+export function getNewWestminsterUrl(
+  activityIdOrCategory?: number | string | null,
+  category?: Category | string | null,
+): string {
+  const cat =
+    category ??
+    (typeof activityIdOrCategory === "string" &&
+    ["hockey_dropin", "stick_and_puck", "public_skate", "figure_buyon"].includes(activityIdOrCategory)
+      ? activityIdOrCategory
+      : null);
+  if (cat === "hockey_dropin" || cat === "stick_and_puck") {
+    return NEW_WESTMINSTER_HOCKEY_CALENDAR_URL;
+  }
+  return NEW_WESTMINSTER_SKATING_CALENDAR_URL;
 }
 
 // ── Township of Langley / TOL (PerfectMind) ────────────────────────────
@@ -626,14 +640,9 @@ export function resolveBookingUrl(opts: {
     return getWestVancouverUrl(rawId);
   }
 
-  // 9. New Westminster (ActiveNet)
+  // 9. New Westminster (PerfectMind)
   if (municipality === "New Westminster" || facilitySlug === "moody-park" || facilitySlug === "queens-park-arena") {
-    const detailMatch = bookingUrl?.match(/\/activity\/search\/detail\/(\d+)/i);
-    const rawId =
-      activityId ??
-      (rawExternalId ? String(rawExternalId).replace(/^activenet:/i, "").replace(/\D/g, "") : null) ??
-      (detailMatch ? detailMatch[1] : null);
-    return getNewWestminsterUrl(rawId);
+    return getNewWestminsterUrl(null, category);
   }
 
   // 10. Township of Langley (TOL PerfectMind)

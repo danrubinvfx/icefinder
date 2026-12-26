@@ -51,7 +51,7 @@ export function normalizeCategory(rawTitle: string): Category | null {
     return "figure_buyon";
   }
   if (
-    /shinny|drop[\s-]?in hockey|recreational hockey|rec hockey|pick[\s-]?up hockey|adult hockey|public hockey|adult fun hockey|para hockey|\b\d+\+\s*hockey|hockey drop/.test(
+    /shinny|drop[\s-]?in hockey|recreational hockey|rec hockey|pick[\s-]?up hockey|adult hockey|public hockey|adult fun hockey|para hockey|ice hockey\s*-\s*(adult|youth|50\+|55\+|senior|women)|\b\d+\+\s*hockey|hockey drop/.test(
       t,
     )
   ) {

@@ -410,7 +410,7 @@ export const FACILITIES: FacilitySeed[] = [
     activenetSite: "Ice Arena",
   },
 
-  // ── New Westminster (ActiveNet) ─────────────────────────────────────────
+  // ── New Westminster (PerfectMind) ───────────────────────────────────────
   {
     slug: "moody-park",
     name: "Moody Park Arena",
@@ -419,9 +419,8 @@ export const FACILITIES: FacilitySeed[] = [
     address: "708 8th Ave, New Westminster, BC V3M 2R3",
     lat: 49.2132,
     lng: -122.9317,
-    bookingPlatform: "activenet",
+    bookingPlatform: "perfectmind",
     sheets: 1,
-    activenetSite: "Moody Park Arena",
   },
   {
     slug: "queens-park-arena",
@@ -431,9 +430,8 @@ export const FACILITIES: FacilitySeed[] = [
     address: "51 Third Ave, New Westminster, BC V3L 1L7",
     lat: 49.2149,
     lng: -122.9058,
-    bookingPlatform: "activenet",
+    bookingPlatform: "perfectmind",
     sheets: 1,
-    activenetSite: "Queen's Park Arena",
   },
 
   // ── Langley (Township of Langley / PerfectMind) ─────────────────────────

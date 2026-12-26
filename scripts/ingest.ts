@@ -55,7 +55,7 @@ function arg(name: string): string | undefined {
 
 const opts: IngestOptions = {
   mode: arg("mock") !== undefined ? "mock" : arg("live") !== undefined ? "live" : "auto",
-  days: Number(arg("days") || 8),
+  days: Number(arg("days") || 21),
   only: arg("only")?.split(",").filter(Boolean),
 };
 const watch = arg("watch");
@@ -187,7 +187,7 @@ async function sanitizeAllDatabaseRows(prismaClient: PrismaClient) {
         : s.facility.municipality === "West Vancouver" || s.facility.slug === "west-vancouver-arena"
         ? getWestVancouverUrl(s.activityId)
         : s.facility.municipality === "New Westminster" || s.facility.slug === "moody-park" || s.facility.slug === "queens-park-arena"
-        ? getNewWestminsterUrl(s.activityId)
+        ? getNewWestminsterUrl(null, s.category)
         : s.facility.municipality === "Langley" || s.facility.slug === "george-preston" || s.facility.slug === "aldergrove-cucc"
         ? getLangleyUrl({
             activityId: s.activityId,

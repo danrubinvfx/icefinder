@@ -30,6 +30,7 @@ import {
   NVRC_DROPIN_SCHEDULES_URL,
   TOL_PERFECTMIND_SKATING_CALENDAR_URL,
   TOL_SKATING_FALLBACK_URL,
+  getNewWestminsterUrl,
 } from "../links";
 import { fetchJson } from "./http";
 import type { IngestLogger, IngestWindow, NormalizedSession } from "./types";
@@ -58,6 +59,7 @@ interface PerfectMindClass {
 
 interface PerfectMindClassesResponse {
   classes?: PerfectMindClass[];
+  nextKey?: string | null;
 }
 
 const perfectmindCache = new Map<string, Promise<PerfectMindClass[]>>();
@@ -81,14 +83,21 @@ async function fetchPerfectMindClasses(
       /\/Clients\/BookMe4BookingPages(?:V2)?\/Classes(?:V2)?.*$/i,
       "/Clients/BookMe4BookingPagesV2/ClassesV2",
     );
-    const v2Data = await fetchJson<PerfectMindClassesResponse>(v2Url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ calendarId, widgetId, page: 0, values: [] }),
-    });
-    return v2Data.classes ?? [];
+    const all: PerfectMindClass[] = [];
+    for (let page = 0; page < 4; page++) {
+      if (page > 0) await sleep(POLITE_FACILITY_COOLDOWN_MS);
+      const v2Data = await fetchJson<PerfectMindClassesResponse>(v2Url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ calendarId, widgetId, page, values: [] }),
+      });
+      const batch = v2Data.classes ?? [];
+      all.push(...batch);
+      if (batch.length === 0 || v2Data.nextKey === null) break;
+    }
+    return all;
   };
 
   try {
@@ -235,6 +244,18 @@ function matchesLangleyFacility(loc: string, slug: string): boolean {
   }
 }
 
+function matchesNewWestFacility(loc: string, slug: string): boolean {
+  const l = loc.toLowerCase();
+  switch (slug) {
+    case "moody-park":
+      return l.includes("moody");
+    case "queens-park-arena":
+      return l.includes("queen");
+    default:
+      return false;
+  }
+}
+
 export async function collectPerfectMind(
   facility: FacilitySeed,
   window: IngestWindow,
@@ -302,6 +323,27 @@ export async function collectPerfectMind(
       classes = allTol.filter((c) =>
         matchesLangleyFacility(`${c.Location ?? ""} ${c.Facility ?? ""} ${c.EventName ?? ""}`, facility.slug),
       );
+    } else if (facility.municipality === "New Westminster") {
+      const url =
+        "https://cityofnewwestminster.perfectmind.com/23693/Clients/BookMe4BookingPagesV2/ClassesV2?widgetId=f19d5162-f4c6-4835-97cf-d921891a98a4";
+      await sleep(POLITE_FACILITY_COOLDOWN_MS);
+      const hockeyClasses = await getPerfectMindClassesCached(
+        url,
+        "8008f9e0-3515-4bfd-8e14-b56cc27c5341",
+        log,
+        "New Westminster Drop-in Hockey",
+      );
+      await sleep(POLITE_FACILITY_COOLDOWN_MS);
+      const skateClasses = await getPerfectMindClassesCached(
+        url,
+        "db250b43-ef6b-43c5-979e-3f3d1dab2d67",
+        log,
+        "New Westminster Drop-in Skating",
+      );
+      const allNewWest = [...hockeyClasses, ...skateClasses];
+      classes = allNewWest.filter((c) =>
+        matchesNewWestFacility(`${c.Location ?? ""} ${c.Facility ?? ""} ${c.EventName ?? ""}`, facility.slug),
+      );
     }
   } catch (err) {
     log.warn(`  perfectmind: sweep error for ${facility.slug} (${(err as Error).message})`);
@@ -366,6 +408,8 @@ export async function collectPerfectMind(
         ? NVRC_DROPIN_SCHEDULES_URL
         : facility.municipality === "Langley"
         ? TOL_PERFECTMIND_SKATING_CALENDAR_URL
+        : facility.municipality === "New Westminster"
+        ? getNewWestminsterUrl(null, category)
         : resolveBookingUrl({
             category,
             bookingPlatform: facility.bookingPlatform,

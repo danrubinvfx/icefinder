@@ -22,7 +22,6 @@ import {
   getBurnabyFallbackUrl,
   getBurnabyPublicSkateUrl,
   getWestVancouverUrl,
-  getNewWestminsterUrl,
   getLangleyUrl,
   LANGLEY_SEARCH_FALLBACK,
 } from "../links";
@@ -270,9 +269,7 @@ export async function collectActiveNet(
         : !targetSite ||
           itemSite.includes(targetSite) ||
           targetSite.includes(itemSite) ||
-          (facility.slug === "west-vancouver-arena" && (itemSite.includes("ice") || itemSite.includes("arena"))) ||
-          (facility.slug === "moody-park" && itemSite.includes("moody")) ||
-          (facility.slug === "queens-park-arena" && itemSite.includes("queen"));
+          (facility.slug === "west-vancouver-arena" && (itemSite.includes("ice") || itemSite.includes("arena")));
 
     if (!siteMatches) continue;
 
@@ -323,8 +320,6 @@ export async function collectActiveNet(
           : getBurnabyFallbackUrl(category, facility.slug)
         : facility.municipality === "West Vancouver"
         ? getWestVancouverUrl(numericActivityId)
-        : facility.municipality === "New Westminster"
-        ? getNewWestminsterUrl(numericActivityId)
         : facility.municipality === "Langley"
         ? (numericActivityId
             ? getLangleyUrl({ activityId: numericActivityId, category, facilitySlug: facility.slug })

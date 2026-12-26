@@ -38,8 +38,6 @@ export const ACTIVENET_FACILITY_SLUGS = [
   "sunset",
   "killarney",
   "west-vancouver-arena",
-  "moody-park",
-  "queens-park-arena",
 ] as const;
 
 export const PERFECTMIND_FACILITY_SLUGS = [
@@ -59,6 +57,8 @@ export const PERFECTMIND_FACILITY_SLUGS = [
   "harry-jerome",
   "george-preston",
   "aldergrove-cucc",
+  "moody-park",
+  "queens-park-arena",
 ] as const;
 
 export const DAYSMART_FACILITY_SLUGS = [
@@ -216,7 +216,7 @@ function resolveRunnerParams(
     log = opts.logger;
   }
 
-  const days = opts.days ?? 8;
+  const days = opts.days ?? 21;
   const startedAt = Date.now();
   const window: IngestWindow = opts.window ?? {
     from: new Date(startedAt - 3 * 3_600_000),

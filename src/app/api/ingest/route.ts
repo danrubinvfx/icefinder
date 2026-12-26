@@ -22,7 +22,7 @@ async function handle(req: NextRequest) {
   const modeParam = req.nextUrl.searchParams.get("mode");
   const mode = modeParam === "live" ? "live" : "auto";
   try {
-    const report = await runIngestion(prisma, { mode, days: 8 });
+    const report = await runIngestion(prisma, { mode, days: 21 });
     if (report.transitionedSessions && report.transitionedSessions.length > 0) {
       await checkAndDispatchAlerts(report.transitionedSessions, prisma);
     }
