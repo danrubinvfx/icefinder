@@ -39,6 +39,7 @@ export const ACTIVENET_FACILITY_SLUGS = [
   "killarney",
   "west-vancouver-arena",
   "moody-park",
+  "queens-park-arena",
 ] as const;
 
 export const PERFECTMIND_FACILITY_SLUGS = [

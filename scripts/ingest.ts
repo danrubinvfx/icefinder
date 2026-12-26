@@ -186,7 +186,7 @@ async function sanitizeAllDatabaseRows(prismaClient: PrismaClient) {
         ? NVRC_DROPIN_SCHEDULES_URL
         : s.facility.municipality === "West Vancouver" || s.facility.slug === "west-vancouver-arena"
         ? getWestVancouverUrl(s.activityId)
-        : s.facility.municipality === "New Westminster" || s.facility.slug === "moody-park"
+        : s.facility.municipality === "New Westminster" || s.facility.slug === "moody-park" || s.facility.slug === "queens-park-arena"
         ? getNewWestminsterUrl(s.activityId)
         : s.facility.municipality === "Langley" || s.facility.slug === "george-preston" || s.facility.slug === "aldergrove-cucc"
         ? getLangleyUrl({

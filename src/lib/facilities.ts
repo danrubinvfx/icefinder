@@ -347,6 +347,16 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     lng: -122.9317,
     aliases: [],
   },
+  'queens-park-arena': {
+    slug: 'queens-park-arena',
+    name: "Queen's Park Arena",
+    municipality: 'New Westminster',
+    phone: '(604) 777-5111',
+    scheduleUrl: 'https://www.newwestcity.ca/skating',
+    lat: 49.2149,
+    lng: -122.9058,
+    aliases: ['Queens Park Arena', 'QPA'],
+  },
   // Langley (Township of Langley)
   'george-preston': {
     slug: 'george-preston',
@@ -530,6 +540,7 @@ export const FACILITY_SHEETS: Record<string, number> = {
   'killarney': 1,
   'west-vancouver-arena': 1,
   'moody-park': 1,
+  'queens-park-arena': 1,
   'george-preston': 1,
   'aldergrove-cucc': 1,
   'north-surrey': 3,

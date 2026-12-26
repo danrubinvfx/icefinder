@@ -627,7 +627,7 @@ export function resolveBookingUrl(opts: {
   }
 
   // 9. New Westminster (ActiveNet)
-  if (municipality === "New Westminster" || facilitySlug === "moody-park") {
+  if (municipality === "New Westminster" || facilitySlug === "moody-park" || facilitySlug === "queens-park-arena") {
     const detailMatch = bookingUrl?.match(/\/activity\/search\/detail\/(\d+)/i);
     const rawId =
       activityId ??

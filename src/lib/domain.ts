@@ -423,6 +423,18 @@ export const FACILITIES: FacilitySeed[] = [
     sheets: 1,
     activenetSite: "Moody Park Arena",
   },
+  {
+    slug: "queens-park-arena",
+    name: "Queen's Park Arena",
+    shortName: "Queen's Park",
+    municipality: "New Westminster",
+    address: "51 Third Ave, New Westminster, BC V3L 1L7",
+    lat: 49.2149,
+    lng: -122.9058,
+    bookingPlatform: "activenet",
+    sheets: 1,
+    activenetSite: "Queen's Park Arena",
+  },
 
   // ── Langley (Township of Langley / PerfectMind) ─────────────────────────
   {

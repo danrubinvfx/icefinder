@@ -271,7 +271,8 @@ export async function collectActiveNet(
           itemSite.includes(targetSite) ||
           targetSite.includes(itemSite) ||
           (facility.slug === "west-vancouver-arena" && (itemSite.includes("ice") || itemSite.includes("arena"))) ||
-          (facility.slug === "moody-park" && (itemSite.includes("moody") || itemSite.includes("arena")));
+          (facility.slug === "moody-park" && itemSite.includes("moody")) ||
+          (facility.slug === "queens-park-arena" && itemSite.includes("queen"));
 
     if (!siteMatches) continue;
 

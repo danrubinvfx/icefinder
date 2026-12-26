@@ -62,7 +62,7 @@ const CITY_DETAILS: Record<string, CityMeta> = {
   "new-west": {
     title: "New Westminster Ice Times, Stick & Puck & Drop-In Schedule | IceFinder",
     description:
-      "Real-time drop-in ice schedules for Moody Park Arena in New Westminster.",
+      "Real-time drop-in ice schedules for Moody Park Arena and Queen's Park Arena in New Westminster.",
     tab: "New West",
   },
   richmond: {
