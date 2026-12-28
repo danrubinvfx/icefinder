@@ -151,10 +151,12 @@ export function SessionCard({
   s,
   relUpdated,
   syncDelayed = false,
+  distanceKm,
 }: {
   s: SessionDTO;
   relUpdated: string;
   syncDelayed?: boolean;
+  distanceKm?: number;
 }) {
   const [modalOpen, setModalOpen] = useState(false);
   const [alertModalOpen, setAlertModalOpen] = useState(false);
@@ -416,6 +418,14 @@ export function SessionCard({
                   {fav ? "★" : "☆"}
                 </button>
               </span>
+              {distanceKm !== undefined && Number.isFinite(distanceKm) && (
+                <span
+                  className="inline-flex items-center rounded-full bg-ice-50 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-ice-800 ring-1 ring-ice-200"
+                  aria-label={`${distanceKm.toFixed(1)} km away`}
+                >
+                  {distanceKm.toFixed(1)} km
+                </span>
+              )}
               {s.cost !== null && (
                 <span className="inline-flex items-center gap-0.5">
                   {s.cost === 0 ? (

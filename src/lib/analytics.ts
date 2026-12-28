@@ -55,6 +55,15 @@ export function trackSessionShare(payload: {
   }
 }
 
+export function trackSortByDistanceEnabled() {
+  recordEngagement(1);
+  try {
+    track("sort_by_distance_enabled");
+  } catch (err) {
+    console.warn("Analytics tracking error:", err);
+  }
+}
+
 export type AffiliateSportCategory =
   | "hockey_dropin"
   | "stick_and_puck"

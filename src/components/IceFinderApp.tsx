@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarDays, ChevronDown, MapPin, MapPinPlus, SearchX, Building2, Phone, Layers, ExternalLink, Navigation } from "lucide-react";
+import { CalendarDays, ChevronDown, MapPin, MapPinPlus, SearchX, Building2, Phone, Layers, ExternalLink, Navigation, X } from "lucide-react";
 import {
   CATEGORIES,
   CATEGORY_LABELS,
@@ -17,7 +17,9 @@ import {
 } from "@/lib/domain";
 import { SURREY_PERFECTMIND_SKATING_CALENDAR_URL } from "@/lib/links";
 import type { FeedPayload, ProviderKey, SessionDTO } from "@/lib/queries";
-import type { SkateSharpeningInfo } from "@/lib/facilities";
+import { FACILITY_CONTACTS, type SkateSharpeningInfo } from "@/lib/facilities";
+import { calculateDistanceKm } from "@/lib/geo";
+import { useUserLocation } from "@/hooks/useUserLocation";
 import {
   addDaysYmd,
   formatDayHeading,
@@ -213,6 +215,14 @@ export function IceFinderApp({
   const [requestRinkOpen, setRequestRinkOpen] = useState(false);
   const [myRinksOnly, setMyRinksOnly] = useState(false);
   const { favoriteRinks, isFavorite, toggleFavorite } = useFavoriteRinks();
+  const {
+    location: userLocation,
+    sortByDistance,
+    loading: locationLoading,
+    error: locationError,
+    toggleSortByDistance,
+    clearLocation,
+  } = useUserLocation();
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
@@ -455,6 +465,17 @@ export function IceFinderApp({
     });
   }, [baseFiltered, category, coachesOnly]);
 
+  const facilityDistances = useMemo(() => {
+    if (!userLocation || !sortByDistance) return {} as Record<string, number>;
+    const map: Record<string, number> = {};
+    for (const [slug, contact] of Object.entries(FACILITY_CONTACTS)) {
+      if (typeof contact.lat === "number" && typeof contact.lng === "number") {
+        map[slug] = calculateDistanceKm(userLocation.lat, userLocation.lng, contact.lat, contact.lng);
+      }
+    }
+    return map;
+  }, [userLocation, sortByDistance]);
+
   // Group visible sessions by local date (YYYY-MM-DD)
   const groups = useMemo(() => {
     const map = new Map<string, SessionDTO[]>();
@@ -463,9 +484,14 @@ export function IceFinderApp({
       if (list) list.push(s);
       else map.set(day, [s]);
     }
-    // Sort each day block: strictly chronological, prioritizing figure_buyon when start times match
+    // Sort each day block: by distance ascending when enabled, otherwise chronologically
     for (const list of map.values()) {
       list.sort((a, b) => {
+        if (sortByDistance && userLocation) {
+          const distA = facilityDistances[a.facilitySlug] ?? Infinity;
+          const distB = facilityDistances[b.facilitySlug] ?? Infinity;
+          if (distA !== distB) return distA - distB;
+        }
         const diff = new Date(a.startTime).getTime() - new Date(b.startTime).getTime();
         if (diff !== 0) return diff;
         const prioA = a.category === "figure_buyon" ? 0 : 1;
@@ -474,7 +500,7 @@ export function IceFinderApp({
       });
     }
     return [...map.entries()];
-  }, [visible]);
+  }, [visible, sortByDistance, userLocation, facilityDistances]);
 
   // Per-day counts for the quick ribbon in week/multi-day views
   const dayCounts = useMemo(() => {
@@ -692,7 +718,40 @@ export function IceFinderApp({
             </select>
             <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-slate-600" aria-hidden />
           </label>
+          <div className="inline-flex shrink-0 items-center rounded-full">
+            <button
+              type="button"
+              onClick={toggleSortByDistance}
+              disabled={locationLoading}
+              aria-pressed={sortByDistance}
+              title="Sort sessions by distance from your location"
+              className={`inline-flex min-h-[48px] shrink-0 items-center gap-1.5 whitespace-nowrap px-4 text-sm font-semibold ring-1 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-ice-500 cursor-pointer disabled:opacity-60 ${
+                sortByDistance && userLocation
+                  ? "rounded-l-full bg-ice-900 text-white ring-ice-900 shadow-sm"
+                  : "rounded-full bg-white text-slate-800 ring-slate-300 hover:bg-slate-100"
+              }`}
+            >
+              <span aria-hidden>📍</span>
+              <span>{locationLoading ? "Locating…" : "Nearest"}</span>
+            </button>
+            {sortByDistance && userLocation && (
+              <button
+                type="button"
+                onClick={clearLocation}
+                aria-label="Clear saved location and return to chronological sort"
+                title="Clear location"
+                className="inline-flex min-h-[48px] min-w-[40px] shrink-0 items-center justify-center rounded-r-full bg-ice-800 px-2.5 text-white ring-1 ring-ice-900 transition hover:bg-ice-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-ice-500 cursor-pointer"
+              >
+                <X className="size-4" aria-hidden />
+              </button>
+            )}
+          </div>
         </div>
+        {locationError && (
+          <p role="status" className="pb-2.5 text-xs font-medium text-amber-800">
+            {locationError}
+          </p>
+        )}
       </div>
 
       {/* ── Feed ─────────────────────────────────────────────── */}
@@ -1070,6 +1129,7 @@ export function IceFinderApp({
                     s={s}
                     relUpdated={relativeTime(s.updatedAt, now)}
                     syncDelayed={syncDelayed}
+                    distanceKm={sortByDistance && userLocation ? facilityDistances[s.facilitySlug] : undefined}
                   />
                 );
               })}
