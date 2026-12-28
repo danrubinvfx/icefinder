@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarDays, ChevronDown, MapPin, MapPinPlus, SearchX, Building2, Phone, Layers, ExternalLink, Navigation, X } from "lucide-react";
+import { CalendarDays, ChevronDown, MapPin, MapPinPlus, SearchX, Building2, Phone, Layers, ExternalLink, Navigation, SlidersHorizontal, RefreshCw } from "lucide-react";
 import {
   CATEGORIES,
   CATEGORY_LABELS,
@@ -24,6 +24,7 @@ import {
   addDaysYmd,
   formatDayHeading,
   formatDayNumber,
+  formatTime,
   localYmd,
   relativeTime,
   shortDow,
@@ -214,6 +215,7 @@ export function IceFinderApp({
   const [toast, setToast] = useState<string | null>(null);
   const [requestRinkOpen, setRequestRinkOpen] = useState(false);
   const [myRinksOnly, setMyRinksOnly] = useState(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const { favoriteRinks, isFavorite, toggleFavorite } = useFavoriteRinks();
   const {
     location: userLocation,
@@ -568,8 +570,15 @@ export function IceFinderApp({
     }
   };
 
+  const mobileActiveFilterCount =
+    (openOnly ? 1 : 0) +
+    (goalieOnly ? 1 : 0) +
+    (coachesOnly && category === "figure_buyon" ? 1 : 0) +
+    (myRinksOnly ? 1 : 0) +
+    (facility !== "all" ? 1 : 0);
+
   return (
-    <div className="mx-auto min-h-dvh max-w-3xl pb-16">
+    <div className="mx-auto min-h-dvh max-w-3xl pb-24 sm:pb-16">
       {/* ── Header ───────────────────────────────────────────── */}
       <Header
         municipality={municipality}
@@ -578,18 +587,157 @@ export function IceFinderApp({
           setFacility("all");
         }}
         municipalityCounts={municipalityCounts}
-        refreshing={refreshing}
-        onRefresh={handleManualRefresh}
         mounted={mounted}
-        lastSyncAt={lastSyncAt}
-        syncTone={syncTone}
         hasDelayedProvider={hasDelayedProvider}
-        toast={toast}
+        sortByDistance={sortByDistance}
+        hasUserLocation={Boolean(userLocation)}
+        locationLoading={locationLoading}
+        onToggleSortByDistance={toggleSortByDistance}
+        onClearLocation={clearLocation}
       />
 
-      <div className="border-b border-slate-200/80 bg-slate-50/90 px-4 pt-2">
-        {/* Date / Timeframe pills */}
-        <nav aria-label="Timeframe" className="no-scrollbar flex gap-2 overflow-x-auto pb-2">
+      <div className="border-b border-slate-200/80 bg-slate-50/90 px-3 sm:px-4 py-2 md:pt-2 md:pb-0">
+        {/* Mobile: single compact filter row (< md) */}
+        <div className="flex md:hidden items-center gap-1.5">
+          <label className="relative min-w-0 flex-1">
+            <span className="sr-only">Municipality</span>
+            <select
+              value={municipality}
+              onChange={(e) => {
+                setMunicipality(e.target.value as Municipality);
+                setFacility("all");
+              }}
+              className="min-h-[40px] w-full appearance-none truncate rounded-full bg-white pl-2.5 pr-6 text-xs font-semibold text-slate-800 ring-1 ring-slate-300 focus:outline-none focus:ring-2 focus:ring-ice-500 cursor-pointer"
+            >
+              {MUNICIPALITIES.map((m) => (
+                <option key={m} value={m}>
+                  {m === "All Metro Van" ? "All Cities" : m}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-slate-500" aria-hidden />
+          </label>
+
+          <label className="relative min-w-0 flex-1">
+            <span className="sr-only">Timeframe</span>
+            <select
+              value={dateMode}
+              onChange={(e) => {
+                const next = e.target.value as DateMode;
+                if (next === "pick") {
+                  openPicker();
+                } else {
+                  setDateMode(next);
+                }
+              }}
+              className="min-h-[40px] w-full appearance-none truncate rounded-full bg-white pl-2.5 pr-6 text-xs font-semibold text-slate-800 ring-1 ring-slate-300 focus:outline-none focus:ring-2 focus:ring-ice-500 cursor-pointer"
+            >
+              <option value="today">Today</option>
+              <option value="tomorrow">Tomorrow</option>
+              <option value="3days">Next 3 Days</option>
+              <option value="week">Next 7 Days</option>
+              <option value="weekend">Weekend</option>
+              {dateMode === "pick" && pickedDate && (
+                <option value="pick">{pickLabel}</option>
+              )}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-slate-500" aria-hidden />
+          </label>
+
+          <label className="relative min-w-0 flex-1">
+            <span className="sr-only">Category</span>
+            <select
+              value={category}
+              onChange={(e) => handleSelectCategory(e.target.value as CategoryFilter)}
+              className="min-h-[40px] w-full appearance-none truncate rounded-full bg-white pl-2.5 pr-6 text-xs font-semibold text-slate-800 ring-1 ring-slate-300 focus:outline-none focus:ring-2 focus:ring-ice-500 cursor-pointer"
+            >
+              <option value="all">All Ice</option>
+              <option value="hockey_dropin">Hockey</option>
+              <option value="stick_and_puck">Stick &amp; Puck</option>
+              <option value="figure_buyon">Figure Skating</option>
+              <option value="public_skate">Public Skate</option>
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-slate-500" aria-hidden />
+          </label>
+
+          <button
+            type="button"
+            onClick={() => setMobileFiltersOpen((prev) => !prev)}
+            aria-expanded={mobileFiltersOpen}
+            aria-label="Toggle extra filters"
+            className={`relative inline-flex min-h-[40px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-xs font-semibold ring-1 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-ice-500 cursor-pointer ${
+              mobileFiltersOpen || mobileActiveFilterCount > 0
+                ? "bg-ice-900 text-white ring-ice-900"
+                : "bg-white text-slate-800 ring-slate-300 hover:bg-slate-100"
+            }`}
+          >
+            <SlidersHorizontal className="size-3.5" aria-hidden />
+            <span>Filters</span>
+            {mobileActiveFilterCount > 0 && (
+              <span className="inline-flex size-4 items-center justify-center rounded-full bg-emerald-400 text-[10px] font-bold text-slate-950 tabular-nums">
+                {mobileActiveFilterCount}
+              </span>
+            )}
+          </button>
+        </div>
+
+        {/* Mobile collapsible extra filters */}
+        {mobileFiltersOpen && (
+          <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-slate-200/80 pt-2 md:hidden">
+            <Toggle checked={openOnly} onChange={setOpenOnly} label="Open Spots Only" />
+            <Toggle
+              checked={goalieOnly}
+              onChange={(next) => setGoalieOnly(next)}
+              label="Goalies Needed"
+              icon={<span aria-hidden>🥅</span>}
+            />
+            {category === "figure_buyon" && (
+              <Toggle
+                checked={coachesOnly}
+                onChange={setCoachesOnly}
+                label="Coaches Allowed"
+                icon={<span aria-hidden>🎓</span>}
+              />
+            )}
+            {mounted && favoriteRinks.length > 0 && (
+              <button
+                type="button"
+                onClick={handleToggleMyRinks}
+                aria-pressed={myRinksOnly}
+                className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-bold transition cursor-pointer ${
+                  myRinksOnly
+                    ? "bg-amber-500 text-slate-950 ring-1 ring-amber-600"
+                    : "bg-amber-50 text-amber-900 ring-1 ring-amber-300"
+                }`}
+              >
+                <span aria-hidden>★</span>
+                <span>My Rinks ({favoriteRinks.length})</span>
+              </button>
+            )}
+            <label className="relative shrink-0">
+              <span className="sr-only">Facility</span>
+              <Building2 className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-slate-600" aria-hidden />
+              <select
+                value={facility}
+                onChange={(e) => setFacility(e.target.value)}
+                className="min-h-[44px] appearance-none rounded-full bg-white pl-8 pr-7 text-xs font-semibold text-slate-800 ring-1 ring-slate-300 focus:outline-none focus:ring-2 focus:ring-ice-500 cursor-pointer"
+              >
+                <option value="all">
+                  {municipality === "All Metro Van" ? "All arenas" : `All ${municipality} arenas`}
+                </option>
+                {availableFacilities.map((f) => (
+                  <option key={f.slug} value={f.slug}>
+                    {f.shortName}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-slate-600" aria-hidden />
+            </label>
+          </div>
+        )}
+
+        {/* Desktop: Date / Timeframe pills (md+) */}
+        <nav aria-label="Timeframe" className="no-scrollbar hidden md:flex gap-2 overflow-x-auto pb-2">
           <Pill active={dateMode === "today"} onClick={() => setDateMode("today")}>
             Today
           </Pill>
@@ -627,8 +775,8 @@ export function IceFinderApp({
           </span>
         </nav>
 
-        {/* Category pills */}
-        <nav aria-label="Category" className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-2">
+        {/* Desktop: Category pills (md+) */}
+        <nav aria-label="Category" className="no-scrollbar hidden md:flex items-center gap-2 overflow-x-auto pb-2">
           {mounted && favoriteRinks.length > 0 && (
             <button
               type="button"
@@ -682,8 +830,8 @@ export function IceFinderApp({
           </button>
         </nav>
 
-        {/* Toggles + facility dropdown */}
-        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-3">
+        {/* Desktop: Toggles + facility dropdown (md+) */}
+        <div className="no-scrollbar hidden md:flex items-center gap-2 overflow-x-auto pb-3">
           <Toggle checked={openOnly} onChange={setOpenOnly} label="Open Spots Only" />
           {category === "figure_buyon" && (
             <Toggle
@@ -718,44 +866,54 @@ export function IceFinderApp({
             </select>
             <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-slate-600" aria-hidden />
           </label>
-          <div className="inline-flex shrink-0 items-center rounded-full">
-            <button
-              type="button"
-              onClick={toggleSortByDistance}
-              disabled={locationLoading}
-              aria-pressed={sortByDistance}
-              title="Sort sessions by distance from your location"
-              className={`inline-flex min-h-[48px] shrink-0 items-center gap-1.5 whitespace-nowrap px-4 text-sm font-semibold ring-1 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-ice-500 cursor-pointer disabled:opacity-60 ${
-                sortByDistance && userLocation
-                  ? "rounded-l-full bg-ice-900 text-white ring-ice-900 shadow-sm"
-                  : "rounded-full bg-white text-slate-800 ring-slate-300 hover:bg-slate-100"
-              }`}
-            >
-              <span aria-hidden>📍</span>
-              <span>{locationLoading ? "Locating…" : "Nearest"}</span>
-            </button>
-            {sortByDistance && userLocation && (
-              <button
-                type="button"
-                onClick={clearLocation}
-                aria-label="Clear saved location and return to chronological sort"
-                title="Clear location"
-                className="inline-flex min-h-[48px] min-w-[40px] shrink-0 items-center justify-center rounded-r-full bg-ice-800 px-2.5 text-white ring-1 ring-ice-900 transition hover:bg-ice-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-ice-500 cursor-pointer"
-              >
-                <X className="size-4" aria-hidden />
-              </button>
-            )}
-          </div>
         </div>
+
         {locationError && (
-          <p role="status" className="pb-2.5 text-xs font-medium text-amber-800">
+          <p role="status" className="pt-1.5 md:pt-0 pb-1.5 md:pb-2.5 text-xs font-medium text-amber-800">
             {locationError}
           </p>
         )}
       </div>
 
       {/* ── Feed ─────────────────────────────────────────────── */}
-      <main className="space-y-6 px-4 pt-4">
+      <main className="space-y-3 md:space-y-6 px-3 sm:px-4 pt-2.5 md:pt-4">
+        {/* Subtle inline live sync status + refresh */}
+        <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-slate-500">
+          <div className="flex items-center gap-1.5">
+            <span
+              className={`size-1.5 rounded-full ${
+                refreshing ? "bg-ice-500 animate-pulse" : syncTone === "fresh" ? "bg-emerald-500" : syncTone === "stale" ? "bg-amber-500" : "bg-slate-400"
+              }`}
+              aria-hidden
+            />
+            <span className="tabular-nums" suppressHydrationWarning>
+              {refreshing
+                ? "Checking live ice..."
+                : !mounted
+                ? "Live · synced"
+                : lastSyncAt
+                ? hasDelayedProvider
+                  ? `Sync delayed · ${formatTime(lastSyncAt)}`
+                  : `Live · updated ${formatTime(lastSyncAt)}`
+                : "Awaiting first sync"}
+            </span>
+            {toast && (
+              <span role="status" className="ml-1 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                {toast}
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={handleManualRefresh}
+            disabled={refreshing}
+            aria-label="Refresh feed"
+            className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+          >
+            <RefreshCw className={`size-3 ${refreshing ? "animate-spin text-ice-600" : ""}`} aria-hidden />
+            <span>Refresh</span>
+          </button>
+        </div>
         {/* SEO Header or Facility Details Header */}
         {facilityInfo ? (
           <header className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
@@ -943,11 +1101,11 @@ export function IceFinderApp({
             })()}
           </header>
         ) : (
-          <header className="space-y-1">
-            <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900">
+          <header className="space-y-0.5 sm:space-y-1">
+            <h1 className="text-lg sm:text-2xl font-black tracking-tight text-slate-900 leading-tight">
               {seoTitle ?? "Metro Vancouver Ice Times & Drop-In Tracker (Live Spots)"}
             </h1>
-            <p className="text-xs sm:text-sm text-slate-600">
+            <p className="text-xs sm:text-sm text-slate-600 line-clamp-2 sm:line-clamp-none">
               {seoDescription ??
                 "Find real-time drop-in hockey, stick & puck, figure skating buy-ons, and public skates across Burnaby, Vancouver, Richmond, Coquitlam & Delta. Check live open spots and register directly."}
             </p>

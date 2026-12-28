@@ -39,6 +39,10 @@ export function WinterBreakBanner() {
       return;
     }
 
+    if (typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches) {
+      setCollapsed(true);
+    }
+
     try {
       if (window.localStorage.getItem(DISMISSED_KEY) === "true") {
         setDismissed(true);
@@ -64,28 +68,33 @@ export function WinterBreakBanner() {
   return (
     <section
       aria-label="Winter Break and Holiday Public Skate Spotlight"
-      className="rounded-2xl border border-sky-200 bg-gradient-to-br from-sky-50 via-white to-emerald-50/70 p-4 sm:p-5 shadow-xs"
+      className="rounded-2xl border border-sky-200 bg-gradient-to-br from-sky-50 via-white to-emerald-50/70 p-3 sm:p-5 shadow-xs"
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-slate-900">
+      <div className="flex items-center justify-between gap-2 sm:items-start sm:gap-3">
+        <button
+          type="button"
+          onClick={() => setCollapsed((prev) => !prev)}
+          aria-expanded={!collapsed}
+          className="min-w-0 flex-1 text-left focus:outline-none cursor-pointer"
+        >
+          <h2 className="truncate sm:whitespace-normal text-xs sm:text-base font-extrabold tracking-tight text-slate-900">
             ❄️ Winter Break &amp; Holiday Public Skates (Dec 19 – Jan 4)
           </h2>
           {!collapsed && (
-            <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+            <p className="mt-1 text-xs sm:text-sm text-slate-700 leading-relaxed">
               Outdoor plazas &amp; extended holiday arena sessions are live. Check hours, Zamboni
               ice-cleaning breaks &amp; free admission info:
             </p>
           )}
-        </div>
+        </button>
 
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
           <button
             type="button"
             onClick={() => setCollapsed((prev) => !prev)}
             aria-expanded={!collapsed}
             aria-label={collapsed ? "Expand Winter Break skate banner" : "Collapse Winter Break skate banner"}
-            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg text-slate-500 transition hover:bg-sky-100/80 hover:text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 cursor-pointer"
+            className="inline-flex min-h-[36px] min-w-[36px] sm:min-h-[40px] sm:min-w-[40px] items-center justify-center rounded-lg text-slate-500 transition hover:bg-sky-100/80 hover:text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 cursor-pointer"
           >
             {collapsed ? <ChevronDown className="size-4" aria-hidden /> : <ChevronUp className="size-4" aria-hidden />}
           </button>
@@ -93,7 +102,7 @@ export function WinterBreakBanner() {
             type="button"
             onClick={handleDismiss}
             aria-label="Dismiss Winter Break skate banner"
-            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg text-slate-500 transition hover:bg-sky-100/80 hover:text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 cursor-pointer"
+            className="inline-flex min-h-[36px] min-w-[36px] sm:min-h-[40px] sm:min-w-[40px] items-center justify-center rounded-lg text-slate-500 transition hover:bg-sky-100/80 hover:text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 cursor-pointer"
           >
             <X className="size-4" aria-hidden />
           </button>

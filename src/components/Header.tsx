@@ -2,41 +2,42 @@
 
 import React from "react";
 import Link from "next/link";
-import { Snowflake, MapPin, ChevronDown, RefreshCw, Map as MapIcon } from "lucide-react";
+import { Snowflake, MapPin, ChevronDown, Map as MapIcon, X } from "lucide-react";
 import { MUNICIPALITIES, type Municipality } from "@/lib/domain";
-import { formatTime } from "@/lib/time";
 
 export interface HeaderProps {
   municipality: Municipality;
   onSelectMunicipality: (m: Municipality) => void;
   municipalityCounts: Record<Municipality, number>;
-  refreshing: boolean;
-  onRefresh: () => void;
   mounted: boolean;
-  lastSyncAt?: string;
-  syncTone: "fresh" | "stale" | "old";
   hasDelayedProvider?: boolean;
-  toast: string | null;
+  sortByDistance: boolean;
+  hasUserLocation: boolean;
+  locationLoading: boolean;
+  onToggleSortByDistance: () => void;
+  onClearLocation: () => void;
 }
 
 export function Header({
   municipality,
   onSelectMunicipality,
   municipalityCounts,
-  refreshing,
-  onRefresh,
   mounted,
-  lastSyncAt,
-  syncTone,
   hasDelayedProvider = false,
-  toast,
+  sortByDistance,
+  hasUserLocation,
+  locationLoading,
+  onToggleSortByDistance,
+  onClearLocation,
 }: HeaderProps) {
+  const nearestActive = sortByDistance && hasUserLocation;
+
   return (
     <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-slate-50/90 backdrop-blur supports-[backdrop-filter]:bg-slate-50/75">
-      <div className="flex h-14 items-center gap-3 px-4">
-        <Link href="/" className="inline-flex min-h-[48px] items-center gap-2" aria-label="IceFinder home">
-          <span className="grid size-9 place-items-center rounded-xl bg-ice-600 text-white shadow-sm ring-1 ring-ice-700/20">
-            <Snowflake className="size-5" aria-hidden />
+      <div className="flex h-14 items-center gap-2 px-3 sm:gap-3 sm:px-4">
+        <Link href="/" className="inline-flex min-h-[44px] shrink-0 items-center gap-2" aria-label="IceFinder home">
+          <span className="grid size-8 sm:size-9 place-items-center rounded-xl bg-ice-600 text-white shadow-sm ring-1 ring-ice-700/20">
+            <Snowflake className="size-4 sm:size-5" aria-hidden />
           </span>
           <div className="leading-tight">
             <span className="text-base font-extrabold tracking-tight text-slate-900">IceFinder</span>
@@ -92,71 +93,52 @@ export function Header({
           </span>
         )}
 
-        {/* Map View Toggle */}
-        <Link
-          href="/map"
-          aria-label="Open interactive rink map"
-          className="inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-full bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs ring-1 ring-slate-200 hover:bg-slate-100 hover:text-ice-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-ice-500"
-        >
-          <MapIcon className="size-3.5 text-ice-600" aria-hidden />
-          <span>Map</span>
-        </Link>
-
-        {/* Refresh / sync button */}
-        <div className="relative">
-          <button
-            type="button"
-            onClick={onRefresh}
-            disabled={refreshing}
-            title={mounted && lastSyncAt ? `Synced at ${formatTime(lastSyncAt)}` : undefined}
-            aria-label="Refresh feed"
-            className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center gap-2 rounded-full bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs ring-1 ring-slate-200 hover:bg-slate-100 disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-ice-500 cursor-pointer disabled:cursor-not-allowed"
-          >
-            <span
-              className={`size-2 rounded-full ${
-                refreshing ? "bg-ice-500 animate-pulse" : syncTone === "fresh" ? "bg-emerald-500" : syncTone === "stale" ? "bg-amber-500" : "bg-slate-500"
+        {/* Location tools: Opt-in Nearest + Map View Toggle */}
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <div className="inline-flex shrink-0 items-center rounded-full">
+            <button
+              type="button"
+              onClick={onToggleSortByDistance}
+              disabled={locationLoading}
+              aria-pressed={nearestActive}
+              title="Sort sessions by distance from your location"
+              className={`inline-flex min-h-[40px] sm:min-h-[44px] shrink-0 items-center justify-center gap-1 whitespace-nowrap px-3 text-xs font-semibold ring-1 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-ice-500 cursor-pointer disabled:opacity-60 ${
+                nearestActive
+                  ? "rounded-l-full bg-ice-900 text-white ring-ice-900 shadow-sm"
+                  : "rounded-full bg-white text-slate-700 shadow-2xs ring-slate-200 hover:bg-slate-100 hover:text-ice-700"
               }`}
-              aria-hidden
-            />
-            <span className="tabular-nums" suppressHydrationWarning>
-              {refreshing ? (
-                "Checking live ice..."
-              ) : !mounted ? (
-                <>
-                  <span className="hidden min-[400px]:inline">Live · </span>synced
-                </>
-              ) : lastSyncAt ? (
-                hasDelayedProvider ? (
-                  <>
-                    <span className="hidden min-[400px]:inline">Sync delayed · </span>
-                    {formatTime(lastSyncAt)}
-                  </>
-                ) : (
-                  <>
-                    <span className="hidden min-[400px]:inline">Live · </span>synced {formatTime(lastSyncAt)}
-                  </>
-                )
-              ) : (
-                "Awaiting first sync"
-              )}
-            </span>
-            <RefreshCw className={`size-3.5 ${refreshing ? "animate-spin text-ice-600" : ""}`} aria-hidden />
-          </button>
-          {toast && (
-            <div
-              role="status"
-              className="pointer-events-none absolute right-0 top-full mt-1.5 z-30 whitespace-nowrap rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white shadow-lg transition-all animate-in fade-in"
             >
-              {toast}
-            </div>
-          )}
+              <span aria-hidden>📍</span>
+              <span>{locationLoading ? "Locating…" : "Nearest"}</span>
+            </button>
+            {nearestActive && (
+              <button
+                type="button"
+                onClick={onClearLocation}
+                aria-label="Clear saved location and return to chronological sort"
+                title="Clear location"
+                className="inline-flex min-h-[40px] sm:min-h-[44px] min-w-[34px] shrink-0 items-center justify-center rounded-r-full bg-ice-800 px-2 text-white ring-1 ring-ice-900 transition hover:bg-ice-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-ice-500 cursor-pointer"
+              >
+                <X className="size-3.5" aria-hidden />
+              </button>
+            )}
+          </div>
+
+          <Link
+            href="/map"
+            aria-label="Open interactive rink map"
+            className="inline-flex min-h-[40px] sm:min-h-[44px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full bg-white px-3 text-xs font-semibold text-slate-700 shadow-2xs ring-1 ring-slate-200 hover:bg-slate-100 hover:text-ice-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-ice-500"
+          >
+            <MapIcon className="size-3.5 text-ice-600" aria-hidden />
+            <span>Map</span>
+          </Link>
         </div>
       </div>
 
-      {/* Main Header Nav Ribbon: Municipalities + Accessible Category Cross-Links */}
+      {/* Desktop Header Nav Ribbon: Municipalities + Accessible Category Cross-Links */}
       <nav
         aria-label="Municipality and Sport Categories"
-        className="no-scrollbar flex items-center gap-2 overflow-x-auto px-4 pb-2"
+        className="no-scrollbar hidden md:flex items-center gap-2 overflow-x-auto px-4 pb-2"
       >
         {MUNICIPALITIES.map((m) => {
           const active = municipality === m;
