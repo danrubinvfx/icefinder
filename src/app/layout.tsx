@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
+import { GoogleAnalytics } from "@/components/analytics/GoogleAnalytics";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
 import { FloatingGearPill } from "@/components/FloatingGearPill";
 import { InstallAppBanner } from "@/components/InstallAppBanner";
@@ -137,6 +138,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <FloatingGearPill />
         <InstallAppBanner />
         <Analytics />
+        <GoogleAnalytics />
       </body>
     </html>
   );
