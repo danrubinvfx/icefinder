@@ -33,7 +33,6 @@ import {
 import { SessionCard, hasGoalieNeeded, isGoalieFree, allowsCoaches } from "./SessionCard";
 import { Footer } from "./Footer";
 import { Header } from "./Header";
-import { DateFilterRibbon } from "./DateFilterRibbon";
 import { RequestRinkModal } from "./RequestRinkModal";
 import { TrainingResourcesCard } from "./TrainingResourcesCard";
 import { WinterBreakBanner } from "./WinterBreakBanner";
@@ -1185,14 +1184,6 @@ export function IceFinderApp({
             </div>
           </section>
         )}
-
-        {/* Mobile Sticky Weekend / Quick Filter Ribbon */}
-        <DateFilterRibbon
-          dateMode={dateMode}
-          onSelectDateMode={(mode) => setDateMode(mode)}
-          category={category}
-          onSelectCategory={handleSelectCategory}
-        />
 
         {/* Quick Day-Selector Ribbon for 7-Day / Multi-Day View */}
         {(dateMode === "week" || dateMode === "3days" || myRinksOnly) && effectiveDays.length > 1 && (
