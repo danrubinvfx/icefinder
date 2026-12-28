@@ -64,7 +64,7 @@ export function FloatingGearPill() {
           placement: "floating_pill",
         })
       }
-      className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] md:bottom-[calc(1.25rem+env(safe-area-inset-bottom))] right-3 sm:right-4 z-40 inline-flex min-h-[42px] sm:min-h-[44px] items-center gap-1.5 sm:gap-2 rounded-full bg-slate-900/95 px-3.5 py-2 sm:px-4 sm:py-2.5 text-xs sm:text-sm font-semibold text-white shadow-lg ring-1 ring-white/15 backdrop-blur-md transition hover:bg-slate-800 active:scale-95"
+      className="fixed right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] md:right-4 md:bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-40 inline-flex items-center gap-1.5 md:gap-2 rounded-full bg-slate-900/95 px-3 py-2 md:px-4 md:py-2.5 text-xs md:text-sm font-semibold text-white shadow-lg ring-1 ring-white/15 backdrop-blur-md transition hover:bg-slate-800 active:scale-95"
     >
       <ShoppingBag className="size-4 shrink-0 text-ice-100" aria-hidden />
       <span>{label}</span>

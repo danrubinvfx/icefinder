@@ -1190,6 +1190,8 @@ export function IceFinderApp({
         <DateFilterRibbon
           dateMode={dateMode}
           onSelectDateMode={(mode) => setDateMode(mode)}
+          category={category}
+          onSelectCategory={handleSelectCategory}
         />
 
         {/* Quick Day-Selector Ribbon for 7-Day / Multi-Day View */}

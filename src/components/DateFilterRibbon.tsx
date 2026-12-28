@@ -1,16 +1,31 @@
 "use client";
 
 import React from "react";
+import type { Category } from "@/lib/domain";
+
+type CategoryFilter = "all" | Category;
+
+const MOBILE_CATEGORIES: { value: CategoryFilter; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "hockey_dropin", label: "Hockey" },
+  { value: "stick_and_puck", label: "Stick & Puck" },
+  { value: "figure_buyon", label: "Figure" },
+  { value: "public_skate", label: "Public" },
+];
 
 export interface DateFilterRibbonProps {
   dateMode: "today" | "tomorrow" | "3days" | "week" | "weekend" | "pick";
   onSelectDateMode: (mode: "today" | "tomorrow" | "weekend") => void;
+  category: CategoryFilter;
+  onSelectCategory: (category: CategoryFilter) => void;
   className?: string;
 }
 
 export function DateFilterRibbon({
   dateMode,
   onSelectDateMode,
+  category,
+  onSelectCategory,
   className = "",
 }: DateFilterRibbonProps) {
   return (
@@ -59,6 +74,37 @@ export function DateFilterRibbon({
           >
             This Weekend
           </button>
+        </div>
+      </div>
+
+      {/* Compact single-line TYPE category filter row */}
+      <div className="mt-1.5 flex items-center gap-2">
+        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 shrink-0">
+          Type:
+        </span>
+        <div
+          role="group"
+          aria-label="Session Category"
+          className="no-scrollbar flex flex-1 items-center gap-1.5 overflow-x-auto whitespace-nowrap py-0.5"
+        >
+          {MOBILE_CATEGORIES.map((item) => {
+            const active = category === item.value;
+            return (
+              <button
+                key={item.value}
+                type="button"
+                onClick={() => onSelectCategory(item.value)}
+                aria-pressed={active}
+                className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold whitespace-nowrap transition focus:outline-none focus-visible:ring-2 focus-visible:ring-ice-500 cursor-pointer ${
+                  active
+                    ? "bg-ice-900 text-white shadow-2xs"
+                    : "bg-white text-slate-800 ring-1 ring-slate-300 hover:bg-slate-100"
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
         </div>
       </div>
     </div>
