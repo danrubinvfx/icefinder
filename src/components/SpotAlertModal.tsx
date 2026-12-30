@@ -11,14 +11,14 @@ import {
   AlertCircle,
   Loader2,
 } from "lucide-react";
-import { TIMEZONE } from "@/lib/domain";
+import { getFacilityTimezone } from "@/lib/domain";
 import { dowOfYmd, formatDayHeading, formatTimeRange, localYmd } from "@/lib/time";
 import { resolveBookingUrl } from "@/lib/links";
 import type { SessionDTO } from "@/lib/queries";
 
-function getLocalTimeSlot(iso: string): string {
+function getLocalTimeSlot(iso: string, timeZone: string): string {
   const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: TIMEZONE,
+    timeZone,
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
@@ -98,8 +98,9 @@ export function SpotAlertModal({ session, isOpen, onClose }: SpotAlertModalProps
     setErrorMessage("");
 
     try {
-      const dayOfWeek = dowOfYmd(localYmd(session.startTime));
-      const timeSlot = getLocalTimeSlot(session.startTime);
+      const tz = getFacilityTimezone(session.facilitySlug);
+      const dayOfWeek = dowOfYmd(localYmd(session.startTime, tz), tz);
+      const timeSlot = getLocalTimeSlot(session.startTime, tz);
 
       const res = await fetch("/api/alerts/subscribe", {
         method: "POST",
@@ -203,12 +204,12 @@ export function SpotAlertModal({ session, isOpen, onClose }: SpotAlertModalProps
                   </div>
                   <div className="flex items-center gap-1.5">
                     <Calendar className="size-3.5 shrink-0 text-slate-500" />
-                    <span>{formatDayHeading(session.startTime)}</span>
+                    <span>{formatDayHeading(session.startTime, getFacilityTimezone(session.facilitySlug))}</span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <Clock className="size-3.5 shrink-0 text-slate-500" />
                     <span className="font-medium text-slate-800">
-                      {formatTimeRange(session.startTime, session.endTime)}
+                      {formatTimeRange(session.startTime, session.endTime, getFacilityTimezone(session.facilitySlug))}
                     </span>
                   </div>
                 </div>

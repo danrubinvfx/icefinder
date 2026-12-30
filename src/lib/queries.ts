@@ -1,7 +1,13 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
 import { prisma } from "./db";
-import { FACILITIES, FACILITY_SHORT_NAME, type Category } from "./domain";
+import {
+  FACILITY_SHORT_NAME,
+  METRO_VANCOUVER_FACILITIES,
+  OTTAWA_FACILITIES,
+  type Category,
+  type Region,
+} from "./domain";
 import { resolveBookingUrl } from "./links";
 
 export interface SessionDTO {
@@ -63,10 +69,11 @@ export interface FeedPayload {
  * Empty feed returned when database is unavailable or unseeded.
  * Never injects mock or demo fallback cards.
  */
-export function getEmptyFeed(now = Date.now()): FeedPayload {
+export function getEmptyFeed(now = Date.now(), region: Region = "metro-vancouver"): FeedPayload {
+  const regionFacilities = region === "ottawa" ? OTTAWA_FACILITIES : METRO_VANCOUVER_FACILITIES;
   return {
     sessions: [],
-    facilities: FACILITIES.map((f) => ({
+    facilities: regionFacilities.map((f) => ({
       slug: f.slug,
       name: f.name,
       shortName: f.shortName,
@@ -80,20 +87,22 @@ export function getEmptyFeed(now = Date.now()): FeedPayload {
   };
 }
 
-const getCachedDbFeed = unstable_cache(
-  async (): Promise<FeedPayload | null> => {
-    const now = Date.now();
-    const [rows, facilities, lastRun] = await Promise.all([
-      prisma.iceSession.findMany({
-        where: {
-          endTime: { gte: new Date(now) },
-          startTime: { lt: new Date(now + 15 * 86_400_000) },
-          source: { notIn: ["mock", "demo"] },
-          NOT: [
-            { rawTitle: { contains: "DEMO DATA", mode: "insensitive" } },
-            { notes: { contains: "DEMO DATA", mode: "insensitive" } },
-          ],
-        },
+async function fetchDbFeedForRegion(region: Region): Promise<FeedPayload | null> {
+  const now = Date.now();
+  const regionSlugs = (region === "ottawa" ? OTTAWA_FACILITIES : METRO_VANCOUVER_FACILITIES).map((f) => f.slug);
+
+  const [rows, facilities, lastRun] = await Promise.all([
+    prisma.iceSession.findMany({
+      where: {
+        endTime: { gte: new Date(now) },
+        startTime: { lt: new Date(now + 15 * 86_400_000) },
+        source: { notIn: ["mock", "demo"] },
+        facility: { slug: { in: regionSlugs } },
+        NOT: [
+          { rawTitle: { contains: "DEMO DATA", mode: "insensitive" } },
+          { notes: { contains: "DEMO DATA", mode: "insensitive" } },
+        ],
+      },
         select: {
           id: true,
           rawTitle: true,
@@ -128,6 +137,7 @@ const getCachedDbFeed = unstable_cache(
         take: 2500,
       }),
       prisma.facility.findMany({
+        where: { slug: { in: regionSlugs } },
         select: {
           slug: true,
           name: true,
@@ -218,24 +228,34 @@ const getCachedDbFeed = unstable_cache(
       providerSync: (lastRun?.providerStatus as Partial<Record<ProviderKey, ProviderSyncInfo>> | null) ?? undefined,
       generatedAt: new Date(now).toISOString(),
     };
-  },
-  ["icefinder-feed"],
+}
+
+const getCachedMetroVancouverFeed = unstable_cache(
+  () => fetchDbFeedForRegion("metro-vancouver"),
+  ["icefinder-feed-metro-vancouver"],
   { revalidate: 300 },
 );
 
-export async function getFeed(): Promise<FeedPayload> {
+const getCachedOttawaFeed = unstable_cache(
+  () => fetchDbFeedForRegion("ottawa"),
+  ["icefinder-feed-ottawa"],
+  { revalidate: 300 },
+);
+
+export async function getFeed(region: Region = "metro-vancouver"): Promise<FeedPayload> {
   const now = Date.now();
 
   try {
-    const cached = await getCachedDbFeed();
+    const cached =
+      region === "ottawa" ? await getCachedOttawaFeed() : await getCachedMetroVancouverFeed();
     if (cached) {
       return cached;
     }
 
-    console.warn("[IceFinder] Database tables empty. Returning empty feed (mock fallback disabled).");
-    return getEmptyFeed(now);
+    console.warn(`[IceFinder] Database tables empty for ${region}. Returning empty feed (mock fallback disabled).`);
+    return getEmptyFeed(now, region);
   } catch (error) {
     console.warn("[IceFinder] Database query failed on serverless worker. Returning empty feed.", (error as Error).message);
-    return getEmptyFeed(now);
+    return getEmptyFeed(now, region);
   }
 }

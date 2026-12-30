@@ -184,7 +184,9 @@ export function RinkMapView({ initialFeed }: RinkMapViewProps) {
       else byFacility.set(s.facilitySlug, [s]);
     }
 
-    return Object.values(FACILITY_CONTACTS).map((facility) => {
+    return Object.values(FACILITY_CONTACTS)
+      .filter((f) => (f.region ?? "metro-vancouver") === "metro-vancouver")
+      .map((facility) => {
       const sessions = byFacility.get(facility.slug) ?? [];
       const hasGoalieOpen = sessions.some((s) => hasGoalieNeeded(s));
       const hasBuyonOpen = sessions.some((s) => s.category === "figure_buyon");

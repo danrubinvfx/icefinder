@@ -13,6 +13,8 @@ export interface FacilityContact {
   slug: string;
   name: string;
   municipality: string;
+  region?: 'metro-vancouver' | 'ottawa';
+  timezone?: string;
   address?: string;
   phone: string;
   scheduleUrl: string;
@@ -497,6 +499,72 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
       'North Van Outdoor Rink',
     ],
   },
+  // Central Ottawa (Pilot)
+  'jim-durrell': {
+    slug: 'jim-durrell',
+    name: 'Jim Durrell Recreation Centre',
+    municipality: 'Ottawa',
+    region: 'ottawa',
+    timezone: 'America/Toronto',
+    address: '1265 Walkley Rd, Ottawa, ON K1V 6P9',
+    phone: '(613) 247-4811',
+    scheduleUrl: 'https://ottawa.ca/en/recreation-and-parks/facilities/place-listing/jim-durrell-recreation-centre',
+    lat: 45.3742,
+    lng: -75.6681,
+    aliases: ['Jim Durrell Arena', 'Jim Durrell'],
+  },
+  'canterbury-rec': {
+    slug: 'canterbury-rec',
+    name: 'Canterbury Recreation Complex',
+    municipality: 'Ottawa',
+    region: 'ottawa',
+    timezone: 'America/Toronto',
+    address: '2185 Arch St, Ottawa, ON K1G 2H5',
+    phone: '(613) 580-2400',
+    scheduleUrl: 'https://ottawa.ca/en/recreation-and-parks/facilities/place-listing/canterbury-recreation-complex',
+    lat: 45.3941,
+    lng: -75.6476,
+    aliases: ['Canterbury Arena', 'Canterbury Complex'],
+  },
+  'brewer-arena': {
+    slug: 'brewer-arena',
+    name: 'Brewer Pool and Arena',
+    municipality: 'Ottawa',
+    region: 'ottawa',
+    timezone: 'America/Toronto',
+    address: '151 Brewer Way, Ottawa, ON K1S 5T1',
+    phone: '(613) 580-2400',
+    scheduleUrl: 'https://ottawa.ca/en/recreation-and-parks/facilities/place-listing/brewer-pool-and-arena',
+    lat: 45.3887,
+    lng: -75.6895,
+    aliases: ['Brewer Arena', 'Brewer Pool & Arena'],
+  },
+  'ja-dulude': {
+    slug: 'ja-dulude',
+    name: 'J.A. Dulude Arena',
+    municipality: 'Ottawa',
+    region: 'ottawa',
+    timezone: 'America/Toronto',
+    address: '941 Clyde Ave, Ottawa, ON K1Z 5A6',
+    phone: '(613) 798-1716',
+    scheduleUrl: 'https://ottawa.ca/en/recreation-and-parks/facilities/place-listing/ja-dulude-arena',
+    lat: 45.3806,
+    lng: -75.7366,
+    aliases: ['JA Dulude Arena', 'J.A. Dulude'],
+  },
+  'nepean-sportsplex': {
+    slug: 'nepean-sportsplex',
+    name: 'Nepean Sportsplex',
+    municipality: 'Ottawa',
+    region: 'ottawa',
+    timezone: 'America/Toronto',
+    address: '1701 Woodroffe Ave, Ottawa, ON K2G 1W2',
+    phone: '(613) 580-2400',
+    scheduleUrl: 'https://ottawa.ca/en/recreation-and-parks/facilities/place-listing/nepean-sportsplex',
+    lat: 45.3358,
+    lng: -75.7582,
+    aliases: ['Nepean Sportsplex Arena'],
+  },
 };
 
 export function getFacilityContact(slug?: string | null): FacilityContact | undefined {
@@ -553,6 +621,11 @@ export const FACILITY_SHEETS: Record<string, number> = {
   'planet-ice-maple-ridge': 2,
   'robson-square': 1,
   'shipyards-skate-plaza': 1,
+  'jim-durrell': 2,
+  'canterbury-rec': 1,
+  'brewer-arena': 1,
+  'ja-dulude': 1,
+  'nepean-sportsplex': 3,
 };
 
 export function getFacilitySheets(slug?: string | null): number | undefined {
@@ -590,13 +663,14 @@ export interface NearbyFacility {
   distanceKm: number;
 }
 
-/** Return the `limit` closest tracked arenas to `slug` sorted by Haversine distance. */
+/** Return the `limit` closest tracked arenas to `slug` in the same region sorted by Haversine distance. */
 export function getNearbyFacilities(slug: string, limit = 4): NearbyFacility[] {
   const origin = FACILITY_CONTACTS[slug];
   if (!origin) return [];
+  const originRegion = origin.region ?? 'metro-vancouver';
 
   return Object.values(FACILITY_CONTACTS)
-    .filter((f) => f.slug !== slug)
+    .filter((f) => f.slug !== slug && (f.region ?? 'metro-vancouver') === originRegion)
     .map((facility) => ({
       facility,
       distanceKm: haversineDistanceKm(origin.lat, origin.lng, facility.lat, facility.lng),

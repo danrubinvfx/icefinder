@@ -75,6 +75,10 @@ export function Footer() {
           <Link href="/maple-ridge" className="hover:text-ice-600 underline underline-offset-2 py-1 inline-block">
             Maple Ridge
           </Link>
+          <span>·</span>
+          <Link href="/ottawa" className="hover:text-ice-600 underline underline-offset-2 py-1 inline-block">
+            Ottawa (Beta)
+          </Link>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs text-slate-700 font-medium">
           <span className="text-slate-800 font-bold">Popular Arenas:</span>

@@ -12,6 +12,7 @@ export async function GET() {
     { loc: "https://www.icefinder.ca/drop-in-hockey", priority: "0.9", changefreq: "hourly" },
     { loc: "https://www.icefinder.ca/stick-and-puck", priority: "0.9", changefreq: "hourly" },
     { loc: "https://www.icefinder.ca/public-skate", priority: "0.8", changefreq: "hourly" },
+    { loc: "https://www.icefinder.ca/ottawa", priority: "0.9", changefreq: "hourly" },
     { loc: "https://www.icefinder.ca/burnaby", priority: "0.8", changefreq: "hourly" },
     { loc: "https://www.icefinder.ca/vancouver", priority: "0.8", changefreq: "hourly" },
     { loc: "https://www.icefinder.ca/richmond", priority: "0.8", changefreq: "hourly" },

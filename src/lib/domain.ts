@@ -94,13 +94,17 @@ export function municipalityToTab(municipality: string): Municipality {
   return municipality as Municipality;
 }
 
-export type BookingPlatform = "activenet" | "canlan" | "perfectmind" | "daysmart" | "mindbody" | "outdoor";
+export type Region = "metro-vancouver" | "ottawa";
+
+export type BookingPlatform = "activenet" | "canlan" | "perfectmind" | "daysmart" | "mindbody" | "outdoor" | "frontdesk";
 
 export interface FacilitySeed {
   slug: string;
   name: string;
   shortName: string;
   municipality: string;
+  region?: Region;
+  timezone?: string;
   address: string;
   lat: number;
   lng: number;
@@ -111,6 +115,8 @@ export interface FacilitySeed {
   activenetSite?: string;
   /** DaySmart facility id (canlan only). */
   daysmartFacilityId?: number;
+  /** Official municipal schedule page URL (e.g. ottawa.ca). */
+  scheduleUrl?: string;
 }
 
 export const FACILITIES: FacilitySeed[] = [
@@ -521,6 +527,78 @@ export const FACILITIES: FacilitySeed[] = [
     sheets: 1,
     isOutdoor: true,
   },
+
+  // ── Central Ottawa (Pilot) ──────────────────────────────────────────────
+  {
+    slug: "jim-durrell",
+    name: "Jim Durrell Recreation Centre",
+    shortName: "Jim Durrell",
+    municipality: "Ottawa",
+    region: "ottawa",
+    timezone: "America/Toronto",
+    address: "1265 Walkley Rd, Ottawa, ON K1V 6P9",
+    lat: 45.3742,
+    lng: -75.6681,
+    bookingPlatform: "frontdesk",
+    sheets: 2,
+    scheduleUrl: "https://ottawa.ca/en/recreation-and-parks/facilities/place-listing/jim-durrell-recreation-centre",
+  },
+  {
+    slug: "canterbury-rec",
+    name: "Canterbury Recreation Complex",
+    shortName: "Canterbury Rec",
+    municipality: "Ottawa",
+    region: "ottawa",
+    timezone: "America/Toronto",
+    address: "2185 Arch St, Ottawa, ON K1G 2H5",
+    lat: 45.3941,
+    lng: -75.6476,
+    bookingPlatform: "frontdesk",
+    sheets: 1,
+    scheduleUrl: "https://ottawa.ca/en/recreation-and-parks/facilities/place-listing/canterbury-recreation-complex",
+  },
+  {
+    slug: "brewer-arena",
+    name: "Brewer Pool and Arena",
+    shortName: "Brewer Arena",
+    municipality: "Ottawa",
+    region: "ottawa",
+    timezone: "America/Toronto",
+    address: "151 Brewer Way, Ottawa, ON K1S 5T1",
+    lat: 45.3887,
+    lng: -75.6895,
+    bookingPlatform: "frontdesk",
+    sheets: 1,
+    scheduleUrl: "https://ottawa.ca/en/recreation-and-parks/facilities/place-listing/brewer-pool-and-arena",
+  },
+  {
+    slug: "ja-dulude",
+    name: "J.A. Dulude Arena",
+    shortName: "J.A. Dulude",
+    municipality: "Ottawa",
+    region: "ottawa",
+    timezone: "America/Toronto",
+    address: "941 Clyde Ave, Ottawa, ON K1Z 5A6",
+    lat: 45.3806,
+    lng: -75.7366,
+    bookingPlatform: "frontdesk",
+    sheets: 1,
+    scheduleUrl: "https://ottawa.ca/en/recreation-and-parks/facilities/place-listing/ja-dulude-arena",
+  },
+  {
+    slug: "nepean-sportsplex",
+    name: "Nepean Sportsplex",
+    shortName: "Nepean Sportsplex",
+    municipality: "Ottawa",
+    region: "ottawa",
+    timezone: "America/Toronto",
+    address: "1701 Woodroffe Ave, Ottawa, ON K2G 1W2",
+    lat: 45.3358,
+    lng: -75.7582,
+    bookingPlatform: "frontdesk",
+    sheets: 3,
+    scheduleUrl: "https://ottawa.ca/en/recreation-and-parks/facilities/place-listing/nepean-sportsplex",
+  },
 ];
 
 export const FACILITY_SHORT_NAME: Record<string, string> = Object.fromEntries(
@@ -528,6 +606,25 @@ export const FACILITY_SHORT_NAME: Record<string, string> = Object.fromEntries(
 );
 
 export const TIMEZONE = "America/Vancouver";
+export const OTTAWA_TIMEZONE = "America/Toronto";
+
+export const METRO_VANCOUVER_FACILITIES = FACILITIES.filter(
+  (f) => (f.region ?? "metro-vancouver") === "metro-vancouver",
+);
+
+export const OTTAWA_FACILITIES = FACILITIES.filter((f) => f.region === "ottawa");
+
+export const OTTAWA_FACILITY_SLUGS = new Set(OTTAWA_FACILITIES.map((f) => f.slug));
+
+export function getFacilityRegion(slug?: string | null): Region {
+  if (slug && OTTAWA_FACILITY_SLUGS.has(slug)) return "ottawa";
+  return "metro-vancouver";
+}
+
+export function getFacilityTimezone(slug?: string | null): string {
+  if (slug && OTTAWA_FACILITY_SLUGS.has(slug)) return OTTAWA_TIMEZONE;
+  return TIMEZONE;
+}
 
 /**
  * Detect when a session is sourced from an offline schedule or club partner

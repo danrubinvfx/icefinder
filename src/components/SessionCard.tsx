@@ -20,6 +20,7 @@ import {
   CATEGORY_SHORT,
   WINTER_ICE_PALACE_TAG,
   WINTER_ICE_PALACE_THEMES,
+  getFacilityTimezone,
   getWinterIcePalaceTheme,
   isSpecialSession,
   isWinterIcePalaceSession,
@@ -372,7 +373,7 @@ export function SessionCard({
 
             <div className="flex items-baseline gap-2">
               <Clock className="size-4 shrink-0 translate-y-0.5 text-slate-500" aria-hidden />
-              <p className="text-lg font-bold tabular-nums tracking-tight text-slate-900" suppressHydrationWarning>{formatTimeRange(s.startTime, s.endTime)}</p>
+              <p className="text-lg font-bold tabular-nums tracking-tight text-slate-900" suppressHydrationWarning>{formatTimeRange(s.startTime, s.endTime, getFacilityTimezone(s.facilitySlug))}</p>
             </div>
             <div className="flex items-center gap-2">
               <h3 className="truncate text-sm font-medium text-slate-700" title={s.rawTitle}>

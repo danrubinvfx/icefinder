@@ -16,7 +16,7 @@
  */
 import { PrismaClient } from "@prisma/client";
 import { fromZonedTime, toZonedTime } from "date-fns-tz";
-import { FACILITIES, TIMEZONE, type Category } from "../src/lib/domain";
+import { FACILITIES, METRO_VANCOUVER_FACILITIES, TIMEZONE, type Category } from "../src/lib/domain";
 import {
   runIngestion,
   runActiveNetIngest,
@@ -64,7 +64,7 @@ const intervalMin = watch !== undefined ? Number(watch || 15) : 0;
 const prisma = new PrismaClient();
 
 async function seedAllFacilities(prismaClient: PrismaClient) {
-  for (const f of FACILITIES) {
+  for (const f of METRO_VANCOUVER_FACILITIES) {
     try {
       await prismaClient.facility.upsert({
         where: { slug: f.slug },
@@ -92,11 +92,15 @@ async function seedAllFacilities(prismaClient: PrismaClient) {
       console.error(`Failed to seed facility ${f.slug}:`, err);
     }
   }
-  console.log(`Seeded ${FACILITIES.length} facilities across Metro Vancouver (POLITE_FACILITY_COOLDOWN_MS=${POLITE_FACILITY_COOLDOWN_MS}).`);
+  console.log(`Seeded ${METRO_VANCOUVER_FACILITIES.length} facilities across Metro Vancouver (POLITE_FACILITY_COOLDOWN_MS=${POLITE_FACILITY_COOLDOWN_MS}).`);
 }
 
 async function sanitizeAllDatabaseRows(prismaClient: PrismaClient) {
+  const metroSlugs = METRO_VANCOUVER_FACILITIES.map((f) => f.slug);
   const sessions = await prismaClient.iceSession.findMany({
+    where: {
+      facility: { slug: { in: metroSlugs } },
+    },
     select: {
       id: true,
       category: true,

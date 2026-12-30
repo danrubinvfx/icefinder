@@ -20,7 +20,7 @@ import {
   CheckCircle2,
   Flag,
 } from "lucide-react";
-import { CATEGORY_SHORT, FACILITIES, isSpecialSession } from "@/lib/domain";
+import { CATEGORY_SHORT, FACILITIES, getFacilityTimezone, isSpecialSession } from "@/lib/domain";
 import { FACILITY_CONTACTS } from "@/lib/facilities";
 import { extractSessionRequirements, sanitizeSessionNotes } from "@/lib/normalize";
 import { formatDayHeading, formatTimeRange } from "@/lib/time";
@@ -220,8 +220,8 @@ export function SessionDetailsModal({ session, isOpen, onClose }: SessionDetails
                   <Clock className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden />
                   <div>
                     <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">🕒 Time</p>
-                    <p className="font-bold text-slate-900">{formatTimeRange(session.startTime, session.endTime)}</p>
-                    <p className="text-xs font-medium text-slate-600">{formatDayHeading(session.startTime)}</p>
+                    <p className="font-bold text-slate-900">{formatTimeRange(session.startTime, session.endTime, getFacilityTimezone(session.facilitySlug))}</p>
+                    <p className="text-xs font-medium text-slate-600">{formatDayHeading(session.startTime, getFacilityTimezone(session.facilitySlug))}</p>
                   </div>
                 </div>
 
@@ -440,8 +440,8 @@ export function SessionDetailsModal({ session, isOpen, onClose }: SessionDetails
                   <Calendar className="mt-0.5 size-4 shrink-0 text-teal-600" aria-hidden />
                   <div>
                     <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">Date &amp; Time Window</p>
-                    <p className="font-bold text-slate-900">{formatDayHeading(session.startTime)}</p>
-                    <p className="font-semibold tabular-nums text-slate-700">{formatTimeRange(session.startTime, session.endTime)}</p>
+                    <p className="font-bold text-slate-900">{formatDayHeading(session.startTime, getFacilityTimezone(session.facilitySlug))}</p>
+                    <p className="font-semibold tabular-nums text-slate-700">{formatTimeRange(session.startTime, session.endTime, getFacilityTimezone(session.facilitySlug))}</p>
                   </div>
                 </div>
 

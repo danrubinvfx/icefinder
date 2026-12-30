@@ -11,6 +11,7 @@ import {
   Loader2,
   Send,
 } from "lucide-react";
+import { getFacilityTimezone } from "@/lib/domain";
 import { formatDayHeading, formatTimeRange } from "@/lib/time";
 import type { SessionDTO } from "@/lib/queries";
 
@@ -192,12 +193,12 @@ export function ReportIssueModal({ session, isOpen, onClose }: ReportIssueModalP
                   </div>
                   <div className="flex items-center gap-1.5">
                     <Calendar className="size-3.5 shrink-0 text-slate-500" />
-                    <span>{formatDayHeading(session.startTime)}</span>
+                    <span>{formatDayHeading(session.startTime, getFacilityTimezone(session.facilitySlug))}</span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <Clock className="size-3.5 shrink-0 text-slate-500" />
                     <span className="font-medium text-slate-800">
-                      {formatTimeRange(session.startTime, session.endTime)}
+                      {formatTimeRange(session.startTime, session.endTime, getFacilityTimezone(session.facilitySlug))}
                     </span>
                   </div>
                 </div>

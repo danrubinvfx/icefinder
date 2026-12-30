@@ -8,12 +8,14 @@ import {
   CATEGORIES,
   CATEGORY_LABELS,
   MUNICIPALITIES,
+  TIMEZONE,
   WINTER_ICE_PALACE_END,
   WINTER_ICE_PALACE_START,
   matchesMunicipalityFilter,
   municipalityToTab,
   type Category,
   type Municipality,
+  type Region,
 } from "@/lib/domain";
 import { SURREY_PERFECTMIND_SKATING_CALENDAR_URL } from "@/lib/links";
 import type { FeedPayload, ProviderKey, SessionDTO } from "@/lib/queries";
@@ -169,6 +171,8 @@ export interface NearbyArenaItem {
 
 interface IceFinderAppProps {
   initialFeed: FeedPayload;
+  region?: Region;
+  timezone?: string;
   initialMunicipality?: Municipality;
   initialCategory?: CategoryFilter;
   initialFacility?: string;
@@ -182,6 +186,8 @@ interface IceFinderAppProps {
 
 export function IceFinderApp({
   initialFeed,
+  region = "metro-vancouver",
+  timezone = TIMEZONE,
   initialMunicipality,
   initialCategory,
   initialFacility,
@@ -225,11 +231,13 @@ export function IceFinderApp({
     clearLocation,
   } = useUserLocation();
 
+  const sessionsApiUrl = region === "ottawa" ? "/api/sessions/ottawa" : "/api/sessions";
+
   const refresh = useCallback(async () => {
     setRefreshing(true);
     try {
       router.refresh();
-      const res = await fetch("/api/sessions", {
+      const res = await fetch(sessionsApiUrl, {
         signal: AbortSignal.timeout(6000),
       });
       if (res.ok) {
@@ -242,27 +250,29 @@ export function IceFinderApp({
       setRefreshing(false);
       setNow(Date.now());
     }
-  }, [router]);
+  }, [router, sessionsApiUrl]);
 
   const handleManualRefresh = useCallback(async () => {
     if (refreshing) return;
     setRefreshing(true);
     try {
-      const syncRes = await fetch("/api/sync/manual", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: AbortSignal.timeout(120_000),
-      });
-      const data = await syncRes.json();
-      if (data.status === "cached") {
-        setToast("Already up to date");
-      } else if (data.status === "refreshed") {
-        setToast("Live sweep complete");
+      if (region !== "ottawa") {
+        const syncRes = await fetch("/api/sync/manual", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: AbortSignal.timeout(120_000),
+        });
+        const data = await syncRes.json();
+        if (data.status === "cached") {
+          setToast("Already up to date");
+        } else if (data.status === "refreshed") {
+          setToast("Live sweep complete");
+        }
+        setTimeout(() => setToast(null), 2500);
       }
-      setTimeout(() => setToast(null), 2500);
 
       // Re-fetch sessions to update UI
-      const res = await fetch("/api/sessions", {
+      const res = await fetch(sessionsApiUrl, {
         cache: "no-store",
         signal: AbortSignal.timeout(8000),
       });
@@ -279,7 +289,7 @@ export function IceFinderApp({
       setRefreshing(false);
       setNow(Date.now());
     }
-  }, [refreshing, router]);
+  }, [refreshing, router, region, sessionsApiUrl]);
 
   useEffect(() => {
     setMounted(true);
@@ -313,7 +323,7 @@ export function IceFinderApp({
     };
   }, [refresh, initialCategory]);
 
-  const today = localYmd(new Date(now));
+  const today = localYmd(new Date(now), timezone);
   const selectedDays = useMemo<string[]>(() => {
     switch (dateMode) {
       case "today":
@@ -325,11 +335,11 @@ export function IceFinderApp({
       case "week":
         return [0, 1, 2, 3, 4, 5, 6].map((i) => addDaysYmd(today, i));
       case "weekend":
-        return weekendDays(today);
+        return weekendDays(today, timezone);
       case "pick":
         return pickedDate ? [pickedDate] : [today];
     }
-  }, [dateMode, pickedDate, today]);
+  }, [dateMode, pickedDate, today, timezone]);
 
   const effectiveDays = useMemo<string[]>(() => {
     if (myRinksOnly) {
@@ -360,8 +370,8 @@ export function IceFinderApp({
   }, []);
   // Pre-index day key once per feed so filter toggles are O(n) with no date parsing.
   const indexed = useMemo(
-    () => feed.sessions.map((s) => ({ s, day: localYmd(s.startTime), endMs: new Date(s.endTime).getTime() })),
-    [feed.sessions],
+    () => feed.sessions.map((s) => ({ s, day: localYmd(s.startTime, timezone), endMs: new Date(s.endTime).getTime() })),
+    [feed.sessions, timezone],
   );
 
   const availableFacilities = useMemo(() => {
@@ -580,6 +590,7 @@ export function IceFinderApp({
     <div className="mx-auto min-h-dvh max-w-3xl pb-24 sm:pb-16">
       {/* ── Header ───────────────────────────────────────────── */}
       <Header
+        region={region}
         municipality={municipality}
         onSelectMunicipality={(m) => {
           setMunicipality(m);
@@ -598,24 +609,26 @@ export function IceFinderApp({
       <div className="border-b border-slate-200/80 bg-slate-50/90 px-3 sm:px-4 py-2 md:pt-2 md:pb-0">
         {/* Mobile: single compact filter row (< md) */}
         <div className="flex md:hidden items-center gap-1.5">
-          <label className="relative min-w-0 flex-1">
-            <span className="sr-only">Municipality</span>
-            <select
-              value={municipality}
-              onChange={(e) => {
-                setMunicipality(e.target.value as Municipality);
-                setFacility("all");
-              }}
-              className="min-h-[40px] w-full appearance-none truncate rounded-full bg-white pl-2.5 pr-6 text-xs font-semibold text-slate-800 ring-1 ring-slate-300 focus:outline-none focus:ring-2 focus:ring-ice-500 cursor-pointer"
-            >
-              {MUNICIPALITIES.map((m) => (
-                <option key={m} value={m}>
-                  {m === "All Metro Van" ? "All Cities" : m}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-slate-500" aria-hidden />
-          </label>
+          {region !== "ottawa" && (
+            <label className="relative min-w-0 flex-1">
+              <span className="sr-only">Municipality</span>
+              <select
+                value={municipality}
+                onChange={(e) => {
+                  setMunicipality(e.target.value as Municipality);
+                  setFacility("all");
+                }}
+                className="min-h-[40px] w-full appearance-none truncate rounded-full bg-white pl-2.5 pr-6 text-xs font-semibold text-slate-800 ring-1 ring-slate-300 focus:outline-none focus:ring-2 focus:ring-ice-500 cursor-pointer"
+              >
+                {MUNICIPALITIES.map((m) => (
+                  <option key={m} value={m}>
+                    {m === "All Metro Van" ? "All Cities" : m}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-slate-500" aria-hidden />
+            </label>
+          )}
 
           <label className="relative min-w-0 flex-1">
             <span className="sr-only">Timeframe</span>
@@ -892,8 +905,8 @@ export function IceFinderApp({
                 ? "Live · synced"
                 : lastSyncAt
                 ? hasDelayedProvider
-                  ? `Sync delayed · ${formatTime(lastSyncAt)}`
-                  : `Live · updated ${formatTime(lastSyncAt)}`
+                  ? `Sync delayed · ${formatTime(lastSyncAt, timezone)}`
+                  : `Live · updated ${formatTime(lastSyncAt, timezone)}`
                 : "Awaiting first sync"}
             </span>
             {toast && (
@@ -1145,6 +1158,15 @@ export function IceFinderApp({
           </header>
         )}
 
+        {region === "ottawa" && (
+          <div className="rounded-xl border border-ice-200 bg-ice-50/80 px-4 py-2.5 text-xs font-medium text-ice-900">
+            Ottawa Pilot (Beta) — Missing your rink? Email{" "}
+            <a href="mailto:feedback@icefinder.ca" className="font-bold underline underline-offset-2 hover:text-ice-700">
+              feedback@icefinder.ca
+            </a>
+          </div>
+        )}
+
         {showWinterBreakBanner && today <= "2027-01-04" && <WinterBreakBanner />}
 
         {(facility === "cloverdale-ice" ||
@@ -1207,8 +1229,8 @@ export function IceFinderApp({
                     onClick={() => scrollToDay(d)}
                     className="inline-flex min-h-[48px] shrink-0 items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 shadow-2xs ring-1 ring-slate-300 hover:bg-slate-100 hover:text-ice-600 transition cursor-pointer"
                   >
-                    <span>{shortDow(dayDate)}</span>
-                    <span className="font-bold">{formatDayNumber(dayDate)}</span>
+                    <span>{shortDow(dayDate, timezone)}</span>
+                    <span className="font-bold">{formatDayNumber(dayDate, timezone)}</span>
                     {isCurrentToday && (
                       <span className="text-[10px] uppercase font-bold text-ice-600 ml-0.5">· today</span>
                     )}
@@ -1267,7 +1289,7 @@ export function IceFinderApp({
                 <div id={`day-${day}`} className="scroll-mt-36 pt-2 pb-1">
                   <div className="flex items-center justify-between border-b border-slate-200 pb-2">
                     <h2 className="text-sm font-bold uppercase tracking-wide text-slate-800" suppressHydrationWarning>
-                      {day === today ? `Today · ${formatDayHeading(sessions[0].startTime)}` : formatDayHeading(sessions[0].startTime)}
+                      {day === today ? `Today · ${formatDayHeading(sessions[0].startTime, timezone)}` : formatDayHeading(sessions[0].startTime, timezone)}
                     </h2>
                     <span className="text-xs font-semibold text-slate-600">
                       {sessions.length} session{sessions.length === 1 ? "" : "s"}
@@ -1294,7 +1316,43 @@ export function IceFinderApp({
 
         <TrainingResourcesCard category={category} />
 
-        {/* ── Metro Vancouver Arenas & Facilities Directory ────────────────── */}
+        {/* ── Arenas & Facilities Directory ────────────────── */}
+        {region === "ottawa" ? (
+          <section aria-labelledby="arenas-heading" className="space-y-4 rounded-2xl border border-slate-200 bg-slate-50/50 p-5">
+            <div className="space-y-1">
+              <h2 id="arenas-heading" className="text-base font-bold uppercase tracking-wider text-slate-900">
+                Central Ottawa Arenas &amp; Drop-In Facilities (Beta)
+              </h2>
+              <p className="text-xs text-slate-600">
+                City of Ottawa drop-in hockey, stick &amp; puck, figure skating, and public skating schedules (Eastern Time · ET).
+              </p>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {feed.facilities.map((fac) => (
+                <article
+                  key={fac.slug}
+                  id={fac.slug}
+                  className="scroll-mt-24 rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs transition hover:border-slate-300 hover:shadow-sm"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-bold text-slate-900">{fac.name}</h3>
+                      <p className="mt-0.5 text-xs text-slate-600">{fac.address}</p>
+                    </div>
+                  </div>
+                  <div className="mt-2.5 flex items-center gap-2 text-xs font-semibold">
+                    <Link
+                      href={`/rinks/${fac.slug}`}
+                      className="text-ice-700 hover:underline"
+                    >
+                      View 7-day schedule →
+                    </Link>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        ) : (
         <section aria-labelledby="arenas-heading" className="space-y-5 rounded-2xl border border-slate-200 bg-slate-50/50 p-5">
           <div className="space-y-1">
             <h2 id="arenas-heading" className="text-base font-bold uppercase tracking-wider text-slate-900">
@@ -1384,6 +1442,7 @@ export function IceFinderApp({
             })}
           </div>
         </section>
+        )}
 
         {nearbyArenas && nearbyArenas.length > 0 && (
           <section

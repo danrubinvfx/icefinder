@@ -5,7 +5,7 @@ import { GoogleAnalytics } from "@/components/analytics/GoogleAnalytics";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
 import { FloatingGearPill } from "@/components/FloatingGearPill";
 import { InstallAppBanner } from "@/components/InstallAppBanner";
-import { FACILITIES } from "@/lib/domain";
+import { METRO_VANCOUVER_FACILITIES } from "@/lib/domain";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
@@ -100,7 +100,7 @@ const jsonLd = {
         "query-input": "required name=search_term_string",
       },
     },
-    ...FACILITIES.map((facility) => ({
+    ...METRO_VANCOUVER_FACILITIES.map((facility) => ({
       "@type": "SportsActivityLocation",
       "@id": `https://www.icefinder.ca/#${facility.slug}`,
       name: facility.name,

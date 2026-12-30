@@ -1,24 +1,34 @@
 import { fromZonedTime, toZonedTime } from "date-fns-tz";
 import { TIMEZONE } from "./domain";
 
-/** All date math is done in America/Vancouver so server and client render identically. */
+/** All date math is done in the facility's timezone (default America/Vancouver) so server and client render identically. */
 
-const ymdFmt = new Intl.DateTimeFormat("en-CA", { timeZone: TIMEZONE, year: "numeric", month: "2-digit", day: "2-digit" });
-const timeFmt = new Intl.DateTimeFormat("en-US", { timeZone: TIMEZONE, hour: "numeric", minute: "2-digit" });
-const dayFmt = new Intl.DateTimeFormat("en-US", { timeZone: TIMEZONE, weekday: "long", month: "short", day: "numeric" });
-const dowFmt = new Intl.DateTimeFormat("en-US", { timeZone: TIMEZONE, weekday: "short" });
-const dayNumFmt = new Intl.DateTimeFormat("en-US", { timeZone: TIMEZONE, day: "numeric" });
+const fmtCache = new Map<string, Intl.DateTimeFormat>();
+function getFmt(key: string, options: Intl.DateTimeFormatOptions, locale = "en-US"): Intl.DateTimeFormat {
+  const existing = fmtCache.get(key);
+  if (existing) return existing;
+  const created = new Intl.DateTimeFormat(locale, options);
+  fmtCache.set(key, created);
+  return created;
+}
 
-export const localYmd = (d: Date | string) => ymdFmt.format(new Date(d));
-export const formatTime = (d: Date | string) => timeFmt.format(new Date(d)).replace(/\u202f/g, " ");
-export const formatDayHeading = (d: Date | string) => dayFmt.format(new Date(d)).replace(/\u202f/g, " ");
-export const formatDayNumber = (d: Date | string) => dayNumFmt.format(new Date(d)).replace(/\u202f/g, " ");
+export const localYmd = (d: Date | string, timeZone = TIMEZONE) =>
+  getFmt(`ymd:${timeZone}`, { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }, "en-CA").format(new Date(d));
 
-const hourFmt = new Intl.DateTimeFormat("en-US", { timeZone: TIMEZONE, hour: "numeric", hourCycle: "h23" });
-export const localHour = (d: Date | string) => Number(hourFmt.format(new Date(d)));
+export const formatTime = (d: Date | string, timeZone = TIMEZONE) =>
+  getFmt(`time:${timeZone}`, { timeZone, hour: "numeric", minute: "2-digit" }).format(new Date(d)).replace(/\u202f/g, " ");
 
-export function formatTimeRange(start: string, end: string) {
-  return `${formatTime(start)} – ${formatTime(end)}`;
+export const formatDayHeading = (d: Date | string, timeZone = TIMEZONE) =>
+  getFmt(`day:${timeZone}`, { timeZone, weekday: "long", month: "short", day: "numeric" }).format(new Date(d)).replace(/\u202f/g, " ");
+
+export const formatDayNumber = (d: Date | string, timeZone = TIMEZONE) =>
+  getFmt(`daynum:${timeZone}`, { timeZone, day: "numeric" }).format(new Date(d)).replace(/\u202f/g, " ");
+
+export const localHour = (d: Date | string, timeZone = TIMEZONE) =>
+  Number(getFmt(`hour:${timeZone}`, { timeZone, hour: "numeric", hourCycle: "h23" }).format(new Date(d)));
+
+export function formatTimeRange(start: string, end: string, timeZone = TIMEZONE) {
+  return `${formatTime(start, timeZone)} – ${formatTime(end, timeZone)}`;
 }
 
 /** Add whole days to a YYYY-MM-DD string (calendar math, DST-safe). */
@@ -28,17 +38,17 @@ export function addDaysYmd(ymd: string, n: number) {
   return dt.toISOString().slice(0, 10);
 }
 
-export function dowOfYmd(ymd: string) {
-  return toZonedTime(fromZonedTime(`${ymd}T12:00:00`, TIMEZONE), TIMEZONE).getDay();
+export function dowOfYmd(ymd: string, timeZone = TIMEZONE) {
+  return toZonedTime(fromZonedTime(`${ymd}T12:00:00`, timeZone), timeZone).getDay();
 }
 
-export function shortDow(d: Date | string) {
-  return dowFmt.format(new Date(d)).replace(/\u202f/g, " ");
+export function shortDow(d: Date | string, timeZone = TIMEZONE) {
+  return getFmt(`dow:${timeZone}`, { timeZone, weekday: "short" }).format(new Date(d)).replace(/\u202f/g, " ");
 }
 
 /** The set of local dates that make up "this weekend" (today included if it's Sat/Sun). */
-export function weekendDays(todayYmd: string): string[] {
-  const dow = dowOfYmd(todayYmd);
+export function weekendDays(todayYmd: string, timeZone = TIMEZONE): string[] {
+  const dow = dowOfYmd(todayYmd, timeZone);
   if (dow === 6) return [todayYmd, addDaysYmd(todayYmd, 1)];
   if (dow === 0) return [todayYmd];
   const sat = addDaysYmd(todayYmd, 6 - dow);

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { IceFinderApp } from "@/components/IceFinderApp";
-import { CATEGORY_LABELS, FACILITIES, municipalityToTab } from "@/lib/domain";
+import { CATEGORY_LABELS, FACILITIES, getFacilityRegion, getFacilityTimezone, municipalityToTab } from "@/lib/domain";
 import { FACILITY_CONTACTS, getFacilitySheets, getNearbyFacilities } from "@/lib/facilities";
 import { getFeed } from "@/lib/queries";
 import { buildSportsEventSchema } from "@/lib/schema";
@@ -132,12 +132,14 @@ function getRinkMetadata(
     return override;
   }
 
+  const region = getFacilityRegion(facilitySlug);
+  const provinceCode = region === "ottawa" ? "ON" : "BC";
   const hasMajorAlias = facility.aliases?.includes("8 Rinks");
   const title = hasMajorAlias
     ? `${facility.name} (Formerly 8 Rinks) Skating Schedule & Drop-In Times | IceFinder`
     : `${facility.name} Skating Schedule & Drop-In Times | IceFinder`;
 
-  const description = `Real-time drop-in hockey, stick & puck, figure skating buy-ons, and public skating times at ${facility.name} in ${municipality}, BC. Check live open spots and register directly.`;
+  const description = `Real-time drop-in hockey, stick & puck, figure skating buy-ons, and public skating times at ${facility.name} in ${municipality}, ${provinceCode}. Check live open spots and register directly.`;
 
   return { title, description };
 }
@@ -189,13 +191,15 @@ export default async function RinkPage({ params }: RouteProps) {
     notFound();
   }
 
+  const region = getFacilityRegion(facilitySlug);
+  const timezone = getFacilityTimezone(facilitySlug);
   const facilitySeed = FACILITIES.find((f) => f.slug === facilitySlug);
   const facilityMunicipality = contact.municipality ?? facilitySeed?.municipality ?? "Metro Vancouver";
-  const facilityAddress = facilitySeed?.address ?? `${contact.name}, ${facilityMunicipality}, BC`;
+  const facilityAddress = facilitySeed?.address ?? `${contact.name}, ${facilityMunicipality}, ${region === "ottawa" ? "ON" : "BC"}`;
   const sheets = facilitySeed?.sheets ?? getFacilitySheets(facilitySlug);
   const municipalityTab = municipalityToTab(facilityMunicipality);
 
-  const feed = await getFeed();
+  const feed = await getFeed(region);
 
   // Upcoming sessions for the next 7 days in Supabase/feed filtered strictly to this facility
   const now = Date.now();
@@ -406,8 +410,8 @@ export default async function RinkPage({ params }: RouteProps) {
                   <tr key={session.id}>
                     <td>
                       <time dateTime={sessionWithAliases.start_time}>
-                        {formatDayHeading(session.startTime)},{" "}
-                        {formatTimeRange(session.startTime, session.endTime)}
+                        {formatDayHeading(session.startTime, timezone)},{" "}
+                        {formatTimeRange(session.startTime, session.endTime, timezone)}
                       </time>
                     </td>
                     <td>{session.rawTitle}</td>
@@ -463,6 +467,8 @@ export default async function RinkPage({ params }: RouteProps) {
       {/* Interactive live app pre-filtered to this facility with interactive date toggles */}
       <IceFinderApp
         initialFeed={feed}
+        region={region}
+        timezone={timezone}
         initialFacility={facilitySlug}
         initialMunicipality={municipalityTab}
         initialDateMode="week"

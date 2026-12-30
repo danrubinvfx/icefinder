@@ -545,6 +545,15 @@ export function resolveBookingUrl(opts: {
     return (facilitySlug && FACILITY_CONTACTS[facilitySlug]?.scheduleUrl) || bookingUrl || "/";
   }
 
+  // 0b. City of Ottawa (FrontDesk Suite / ottawa.ca)
+  if (
+    bookingPlatform === "frontdesk" ||
+    municipality === "Ottawa" ||
+    (facilitySlug && FACILITY_CONTACTS[facilitySlug]?.region === "ottawa")
+  ) {
+    return bookingUrl || (facilitySlug ? FACILITY_CONTACTS[facilitySlug]?.scheduleUrl : undefined) || "/";
+  }
+
   // 1. Scotia Barn / Canlan (DaySmart)
   if (
     bookingPlatform === "canlan" ||
