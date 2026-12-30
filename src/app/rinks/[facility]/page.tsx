@@ -93,6 +93,11 @@ const RINK_METADATA_OVERRIDES: Record<string, { title: string; description: stri
     description:
       "Today's Shipyards Skate Plaza skating schedule in North Vancouver. Free admission, skate rental pricing, daily ice-cleaning times, and weather status.",
   },
+  "richmond-oval": {
+    title: "Richmond Olympic Oval Skating & Stick and Puck Schedule | IceFinder",
+    description:
+      "Live Richmond Olympic Oval drop-in stick & puck, drop-in hockey, and public skate schedule in Richmond, BC. Check availability and 8 PM booking windows.",
+  },
 };
 
 const NEARBY_ARENA_CROSS_LINKS: Record<string, string[]> = {
@@ -112,6 +117,9 @@ const NEARBY_ARENA_CROSS_LINKS: Record<string, string[]> = {
   "shipyards-skate-plaza": ["karen-magnussen"],
   "karen-magnussen": ["shipyards-skate-plaza", "harry-jerome"],
   "harry-jerome": ["karen-magnussen"],
+  "richmond-oval": ["minoru", "richmond-ice-centre"],
+  minoru: ["richmond-oval", "richmond-ice-centre"],
+  "richmond-ice-centre": ["richmond-oval", "minoru"],
 };
 
 function getRinkMetadata(

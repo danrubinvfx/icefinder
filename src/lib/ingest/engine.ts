@@ -17,7 +17,7 @@ import { collectVancouver, resetVancouverCache } from "./vancouver";
 import { collectPerfectMind, resetPerfectMindCache } from "./perfectmind";
 import { collectCanlan } from "./canlan";
 import { collectPlanetIce } from "./planetice";
-import { collectRichmondOval } from "./richmondOval";
+import { collectRichmondOval } from "./mindbody";
 import { publicSkateScheduleFor } from "./mock";
 import { fetchPoirierSessions, poirierSessionKey } from "./poirier";
 import type { IngestLogger, IngestWindow, NormalizedSession } from "./types";

@@ -69,7 +69,7 @@ const CITY_DETAILS: Record<string, CityMeta> = {
     title: "Richmond Drop-In Hockey & Public Skating Schedules | IceFinder",
     h1: "Richmond Drop-In Hockey & Ice Schedules",
     description:
-      "Real-time drop-in hockey, stick & puck, and public skating schedules for Richmond Ice Centre and Minoru Arenas. Live capacity and online registration links.",
+      "Real-time drop-in hockey, stick & puck, and public skating schedules for Richmond Olympic Oval, Richmond Ice Centre, and Minoru Arenas. Live capacity and online registration links.",
     tab: "Richmond",
   },
   coquitlam: {

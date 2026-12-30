@@ -198,12 +198,12 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     slug: 'richmond-oval',
     name: 'Richmond Olympic Oval',
     municipality: 'Richmond',
-    address: '6111 River Rd, Richmond, BC',
+    address: '6111 River Rd, Richmond, BC V7C 0A2',
     phone: '(778) 296-1400',
     scheduleUrl: 'https://richmondoval.ca/drop_ins/drop-in-ice/',
-    lat: 49.1747,
-    lng: -123.1511,
-    aliases: ['Richmond Oval', 'The Oval', 'ROO'],
+    lat: 49.1748,
+    lng: -123.1516,
+    aliases: ['Richmond Oval', 'The Oval', 'ROO', 'Olympic Oval'],
   },
   // Vancouver (Park Board)
   'britannia': {
