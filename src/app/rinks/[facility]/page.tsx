@@ -23,6 +23,31 @@ interface RouteProps {
 }
 
 const RINK_METADATA_OVERRIDES: Record<string, { title: string; description: string }> = {
+  "north-surrey": {
+    title: "North Surrey Sport & Ice Complex Schedule & Public Skates | IceFinder",
+    description:
+      "Live North Surrey Sport & Ice Complex public skate, stick & puck, and drop-in hockey schedule in Surrey, BC. Updated every 30 minutes with real-time spots.",
+  },
+  "cloverdale-ice": {
+    title: "Cloverdale Arena Skating Schedule & Drop-In Hockey | IceFinder",
+    description:
+      "Live Cloverdale Arena public skate, stick & puck, and drop-in hockey times in Surrey, BC. Check real-time spots and City of Surrey registration.",
+  },
+  poirier: {
+    title: "Poirier Sport & Leisure Complex Skating Schedule & Drop-In | IceFinder",
+    description:
+      "Live Poirier Arena public skate, toonie skate, stick & puck, figure skating buy-ons, and drop-in hockey in Coquitlam, BC. Real-time spots and walk-in hours.",
+  },
+  "moody-park": {
+    title: "Moody Park Arena Skating Schedule & Drop-In Hockey | IceFinder",
+    description:
+      "Live Moody Park Arena public skate, stick & puck, and drop-in hockey schedule in New Westminster, BC. Updated every 30 minutes.",
+  },
+  "rosemary-brown": {
+    title: "Rosemary Brown Skating Schedule, Stick & Puck & Buy-Ons | IceFinder",
+    description:
+      "Live Rosemary Brown Recreation Centre skating schedule, public skates, stick & puck, figure skating buy-ons, and drop-in hockey in Burnaby, BC.",
+  },
   "bill-copeland": {
     title: "Bill Copeland Arena Skating Schedule & Drop-In Times | IceFinder",
     description:
@@ -34,9 +59,9 @@ const RINK_METADATA_OVERRIDES: Record<string, { title: string; description: stri
       "Real-time Sunset Ice Rink public skating, stick & puck, and drop-in hockey schedule in South Vancouver, BC. Check live open spots and Vancouver Park Board registration.",
   },
   "trout-lake": {
-    title: "Trout Lake Rink Public Skate & Drop-In Schedule (Live Spots) | IceFinder",
+    title: "Trout Lake Ice Rink Schedule & Public Skate Times | IceFinder",
     description:
-      "Today's Trout Lake Rink public skate times, stick & puck, and drop-in ice schedule in East Vancouver, BC. Check live spots and Park Board booking links.",
+      "Live Trout Lake Ice Rink skating schedule, public skates, stick & puck, and drop-in hockey in East Vancouver. Check real-time spots and Park Board booking.",
   },
   "george-preston": {
     title: "George Preston Public Skate & Stick and Puck Schedule (Live Spots) | IceFinder",
@@ -64,10 +89,29 @@ const RINK_METADATA_OVERRIDES: Record<string, { title: string; description: stri
       "Daily Robson Square Ice Rink hours (9 AM – 9 PM), holiday hours (Dec 24–Jan 1), free admission info, skate rentals, and weather hotline in Downtown Vancouver.",
   },
   "shipyards-skate-plaza": {
-    title: "The Shipyards Skate Plaza Hours, Ice Cleaning Times & Rentals (2026–2027) | IceFinder",
+    title: "Shipyards Skating Schedule, Hours & Rentals (Live) | IceFinder",
     description:
-      "Free outdoor skating at The Shipyards Skate Plaza in North Vancouver. View daily hours (10 AM / 12 PM – 8 PM), 30-minute Zamboni ice cleaning breaks, and skate rental prices.",
+      "Today's Shipyards Skate Plaza skating schedule in North Vancouver. Free admission, skate rental pricing, daily ice-cleaning times, and weather status.",
   },
+};
+
+const NEARBY_ARENA_CROSS_LINKS: Record<string, string[]> = {
+  "north-surrey": ["cloverdale-ice"],
+  "cloverdale-ice": ["north-surrey", "surrey-sport-leisure"],
+  "surrey-sport-leisure": ["cloverdale-ice", "newton-arena"],
+  "newton-arena": ["surrey-sport-leisure"],
+  poirier: ["planet-ice-coquitlam"],
+  "planet-ice-coquitlam": ["poirier", "moody-park"],
+  "moody-park": ["planet-ice-coquitlam", "queens-park-arena"],
+  "queens-park-arena": ["moody-park", "rosemary-brown"],
+  "rosemary-brown": ["queens-park-arena"],
+  "trout-lake": ["britannia"],
+  britannia: ["trout-lake", "hillcrest"],
+  hillcrest: ["britannia", "sunset"],
+  sunset: ["hillcrest"],
+  "shipyards-skate-plaza": ["karen-magnussen"],
+  "karen-magnussen": ["shipyards-skate-plaza", "harry-jerome"],
+  "harry-jerome": ["karen-magnussen"],
 };
 
 function getRinkMetadata(
@@ -75,24 +119,6 @@ function getRinkMetadata(
   facility: { name: string; aliases?: string[] },
   municipality: string
 ): { title: string; description: string } {
-  if (facilitySlug === "cloverdale-ice") {
-    const vancouverMonth = Number(
-      new Intl.DateTimeFormat("en-CA", {
-        timeZone: "America/Vancouver",
-        month: "numeric",
-      }).format(new Date())
-    );
-    const isWinterIcePalaceSeason =
-      vancouverMonth === 11 || vancouverMonth === 12 || vancouverMonth === 1;
-    if (isWinterIcePalaceSeason) {
-      return {
-        title: `${facility.name} Skating Schedule & Drop-In Times | IceFinder`,
-        description:
-          "Live public skate, Winter Ice Palace (Dec 12 – Jan 3), stick & puck, and drop-in hockey times at Cloverdale Arena & Sport Complex in Surrey, BC.",
-      };
-    }
-  }
-
   const override = RINK_METADATA_OVERRIDES[facilitySlug];
   if (override) {
     return override;
@@ -190,6 +216,26 @@ export default async function RinkPage({ params }: RouteProps) {
       openSessions48h,
     };
   });
+
+  const explicitCrossLinkSlugs = NEARBY_ARENA_CROSS_LINKS[facilitySlug] ?? [];
+  const ssrNearbyArenas: Array<{ slug: string; name: string }> = [];
+  const seenSlugs = new Set<string>([facilitySlug]);
+
+  for (const slug of explicitCrossLinkSlugs) {
+    const target = FACILITY_CONTACTS[slug];
+    if (target && !seenSlugs.has(slug)) {
+      seenSlugs.add(slug);
+      ssrNearbyArenas.push({ slug: target.slug, name: target.name });
+    }
+  }
+
+  for (const arena of nearbyArenas) {
+    if (ssrNearbyArenas.length >= 4) break;
+    if (!seenSlugs.has(arena.slug)) {
+      seenSlugs.add(arena.slug);
+      ssrNearbyArenas.push({ slug: arena.slug, name: arena.name });
+    }
+  }
 
   const { title, description } = getRinkMetadata(facilitySlug, contact, facilityMunicipality);
 
@@ -294,7 +340,11 @@ export default async function RinkPage({ params }: RouteProps) {
         {(facilitySlug === "richmond-ice-centre" || facilitySlug === "minoru") && (
           <p>
             <Link href="/richmond" className="text-sm text-sky-400 hover:underline font-medium">
-              ← View all Richmond Drop-In Hockey &amp; Public Skating Schedules
+              Richmond Drop-In Hockey Schedule
+            </Link>{" "}
+            ·{" "}
+            <Link href="/drop-in-hockey" className="text-sm text-sky-400 hover:underline font-medium">
+              Metro Vancouver Drop-In Hockey Schedule
             </Link>
           </p>
         )}
@@ -384,6 +434,21 @@ export default async function RinkPage({ params }: RouteProps) {
               })}
             </tbody>
           </table>
+        )}
+
+        {ssrNearbyArenas.length > 0 && (
+          <nav aria-label="Nearby Arenas">
+            <h2>Nearby Arenas</h2>
+            <ul>
+              {ssrNearbyArenas.map((arena) => (
+                <li key={arena.slug}>
+                  <Link href={`/rinks/${arena.slug}`}>
+                    {arena.name} Skating Schedule
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
         )}
       </section>
 

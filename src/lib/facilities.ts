@@ -109,7 +109,7 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     scheduleUrl: '/schedules/coquitlam-poirier',
     lat: 49.2608,
     lng: -122.829,
-    aliases: ['Poirier Sport & Leisure Complex', 'Coquitlam Poirier Arena'],
+    aliases: ['Poirier Arena', 'PSLC', 'Poirier Ice Rink', 'Coquitlam Poirier'],
   },
   // Delta
   'sungod': {
@@ -345,7 +345,7 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     scheduleUrl: 'https://www.newwestcity.ca/skating',
     lat: 49.2132,
     lng: -122.9317,
-    aliases: [],
+    aliases: ['Moody Park Ice Rink', 'Moody Park Rink', 'New West Arena'],
   },
   'queens-park-arena': {
     slug: 'queens-park-arena',
@@ -387,7 +387,7 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     scheduleUrl: 'https://cityofsurrey.perfectmind.com/23615/Clients/BookMe4BookingPages/Classes?calendarId=5b599b6d-d54f-43c1-b86a-e962d9bf107b&widgetId=b4059e75-9755-401f-a7b5-d7c75361420d&embed=False',
     lat: 49.2016,
     lng: -122.8719,
-    aliases: ['North Surrey Sport & Ice Complex', 'North Surrey Arena'],
+    aliases: ['North Surrey Arena', 'North Surrey Ice Rink', 'North Surrey Sport & Ice Complex'],
   },
   'surrey-sport-leisure': {
     slug: 'surrey-sport-leisure',
@@ -408,7 +408,7 @@ export const FACILITY_CONTACTS: Record<string, FacilityContact> = {
     scheduleUrl: 'https://cityofsurrey.perfectmind.com/23615/Clients/BookMe4BookingPages/Classes?calendarId=5b599b6d-d54f-43c1-b86a-e962d9bf107b&widgetId=b4059e75-9755-401f-a7b5-d7c75361420d&embed=False',
     lat: 49.1177,
     lng: -122.7302,
-    aliases: ['Winter Ice Palace', 'Cloverdale Arena', 'The Barn'],
+    aliases: ['Cloverdale Arena', 'Cloverdale Ice Rink', 'Cloverdale Ice'],
   },
   'south-surrey': {
     slug: 'south-surrey',
