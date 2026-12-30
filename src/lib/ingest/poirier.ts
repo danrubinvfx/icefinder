@@ -331,7 +331,14 @@ export function generatePoirierTimetable(startDate: Date, endDate: Date): Normal
     const isTruthAndReconciliation = ymd === "2026-09-30";
 
     // ── B. Figure Skating Buy-On Schedule (Footer Block) ───────────────────
-    const isStatutoryBuyOnCancelled = ["2026-09-07", "2026-10-12", "2026-11-11"].includes(ymd);
+    const excludeOnStatHolidays = new Set([
+      "2026-09-07", // Labour Day
+      "2026-10-12", // Thanksgiving
+      "2026-11-11", // Remembrance Day
+      "2027-01-01", // New Year's Day
+      "2027-02-15", // BC Family Day
+    ]);
+    const isStatutoryBuyOnCancelled = excludeOnStatHolidays.has(ymd);
     if (!isStatutoryBuyOnCancelled) {
       if (dow === 1 || dow === 3 || dow === 5) {
         addSession({

@@ -543,7 +543,7 @@ export default function PoirierSchedulePage() {
                 Requirements: <strong>Figure skates only · Prior StarSkate / figure skating experience</strong>
               </span>
               <span className="inline-flex items-center gap-1.5 text-amber-900 font-bold">
-                ⚠️ Cancelled on statutory holidays (Sept 7, Oct 12, Nov 11)
+                ⚠️ Cancelled on statutory holidays (Sept 7, Oct 12, Nov 11, Jan 1, Feb 15)
               </span>
             </div>
           </div>

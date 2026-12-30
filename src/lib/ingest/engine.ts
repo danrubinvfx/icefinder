@@ -10,7 +10,8 @@
  * Sessions from all workers are aggregated and upserted into Supabase in batched chunks.
  */
 import type { Prisma, PrismaClient } from "@prisma/client";
-import { FACILITIES, type FacilitySeed } from "../domain";
+import { fromZonedTime, toZonedTime } from "date-fns-tz";
+import { FACILITIES, TIMEZONE, type FacilitySeed } from "../domain";
 import { collectActiveNet, resetActiveNetCache } from "./activenet";
 import { fetchBurnabySessions } from "./burnaby";
 import { collectVancouver, resetVancouverCache } from "./vancouver";
@@ -724,10 +725,31 @@ export async function runIngestion(prisma: PrismaClient, opts: IngestOptions): P
     }
   }
 
-  // Housekeeping: drop sessions that ended more than 2 days ago and sync runs older than 14 days.
-  const fourteenDaysAgo = new Date(Date.now() - 14 * 86_400_000);
+  // Housekeeping: drop expired sessions (endTime < NOW()), stale Shipyards 10 AM Jan+ rows, and sync runs older than 14 days.
+  const now = new Date();
+  const fourteenDaysAgo = new Date(now.getTime() - 14 * 86_400_000);
+  const jan2027Start = fromZonedTime("2027-01-01T00:00:00", TIMEZONE);
+  const shipyardsFacilityId = dbFacilityMap.get("shipyards-skate-plaza");
+
+  const shipyardsJanRows = shipyardsFacilityId
+    ? await prisma.iceSession.findMany({
+        where: {
+          facilityId: shipyardsFacilityId,
+          source: "schedule",
+          startTime: { gte: jan2027Start },
+        },
+        select: { id: true, startTime: true },
+      })
+    : [];
+  const staleShipyardsIds = shipyardsJanRows
+    .filter((row) => toZonedTime(row.startTime, TIMEZONE).getHours() < 12)
+    .map((row) => row.id);
+
   await Promise.all([
-    prisma.iceSession.deleteMany({ where: { endTime: { lt: new Date(Date.now() - 2 * 86_400_000) } } }),
+    prisma.iceSession.deleteMany({ where: { endTime: { lt: now } } }),
+    staleShipyardsIds.length > 0
+      ? prisma.iceSession.deleteMany({ where: { id: { in: staleShipyardsIds } } })
+      : Promise.resolve({ count: 0 }),
     prisma.syncRun.deleteMany({ where: { startedAt: { lt: fourteenDaysAgo } } }),
   ]);
 

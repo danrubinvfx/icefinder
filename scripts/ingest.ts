@@ -15,7 +15,7 @@
  *   npx tsx scripts/ingest.ts --watch 15      # long-running: re-sync every 15 minutes
  */
 import { PrismaClient } from "@prisma/client";
-import { toZonedTime } from "date-fns-tz";
+import { fromZonedTime, toZonedTime } from "date-fns-tz";
 import { FACILITIES, TIMEZONE, type Category } from "../src/lib/domain";
 import {
   runIngestion,
@@ -323,6 +323,27 @@ async function upsertOutdoorSessions(prismaClient: PrismaClient, only?: string[]
         upserted++;
       }),
     );
+  }
+
+  // Prune stale source='schedule' rows for shipyards-skate-plaza on >= 2027-01-01 (e.g. legacy 10:00 AM rows)
+  const shipyardsId = facilityIdBySlug.get("shipyards-skate-plaza");
+  if (shipyardsId) {
+    const jan2027Start = fromZonedTime("2027-01-01T00:00:00", TIMEZONE);
+    const validShipyardsIds = sessions
+      .filter((s) => s.facilitySlug === "shipyards-skate-plaza" && s.startTime >= jan2027Start)
+      .map((s) => sessionKey(s.facilitySlug, s.startTime, s.category));
+
+    const prunedShipyards = await prismaClient.iceSession.deleteMany({
+      where: {
+        facilityId: shipyardsId,
+        source: "schedule",
+        startTime: { gte: jan2027Start },
+        ...(validShipyardsIds.length > 0 ? { id: { notIn: validShipyardsIds } } : {}),
+      },
+    });
+    if (prunedShipyards.count > 0) {
+      console.log(`Pruned ${prunedShipyards.count} stale >= 2027-01-01 schedule row(s) for shipyards-skate-plaza.`);
+    }
   }
 
   console.log(`Upserted ${upserted} seasonal outdoor sessions (${targetSlugs.join(", ")}).`);

@@ -1049,7 +1049,9 @@ export function IceFinderApp({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-sky-950">
-                      ❄️ Winter Break &amp; Holiday Hours (Dec 19 – Jan 4)
+                      {today <= "2027-01-04"
+                        ? "❄️ Winter Break & Holiday Hours (Dec 19 – Jan 4)"
+                        : "⛸️ Seasonal Outdoor Rink Hours"}
                     </h2>
                     <span className="inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-900 ring-1 ring-emerald-300/80">
                       {summary.seasonLabel}
@@ -1057,7 +1059,9 @@ export function IceFinderApp({
                   </div>
                   <dl className="grid gap-2.5 sm:grid-cols-2 text-xs sm:text-sm text-slate-700">
                     <div className="rounded-lg bg-white/90 p-3 ring-1 ring-slate-200/80">
-                      <dt className="font-bold text-slate-900">December Hours</dt>
+                      <dt className="font-bold text-slate-900">
+                        {today <= "2027-01-04" ? "December Hours" : "Operating Hours"}
+                      </dt>
                       <dd className="mt-0.5 leading-relaxed">{summary.decemberHours}</dd>
                     </div>
                     <div className="rounded-lg bg-white/90 p-3 ring-1 ring-slate-200/80">
@@ -1141,7 +1145,7 @@ export function IceFinderApp({
           </header>
         )}
 
-        {showWinterBreakBanner && <WinterBreakBanner />}
+        {showWinterBreakBanner && today <= "2027-01-04" && <WinterBreakBanner />}
 
         {(facility === "cloverdale-ice" ||
           (municipality === "Surrey" &&

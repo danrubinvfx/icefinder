@@ -97,6 +97,10 @@ export function generateOutdoorSessions(options: GenerateOutdoorOptions = {}): N
     if (includeShipyards) {
       const hours = getShipyardsHours(ymd);
       if (hours) {
+        const notes =
+          ymd >= "2027-01-01"
+            ? "Free admission (helmets mandatory for ages 12 & under). Rentals $8 adults / $5.50 kids until 7:30 PM. 30-min ice cleaning at 1:30 PM, 3:30 PM, and 5:30 PM."
+            : "Free admission (helmets mandatory for ages 12 & under). 30-min ice cleaning closures at 1:30 PM, 3:30 PM, and 5:30 PM (plus 11:30 AM on Dec weekdays).";
         sessions.push({
           facilitySlug: "shipyards-skate-plaza",
           rawTitle: "Public Skate",
@@ -116,8 +120,7 @@ export function generateOutdoorSessions(options: GenerateOutdoorOptions = {}): N
           is_walkin: true,
           externalId: `outdoor:shipyards-skate-plaza:${ymd}`,
           requirements: [],
-          notes:
-            "Free admission (helmets mandatory for ages 12 & under). 30-min ice cleaning closures at 1:30 PM, 3:30 PM, and 5:30 PM (plus 11:30 AM on Dec weekdays).",
+          notes,
         });
       }
     }
