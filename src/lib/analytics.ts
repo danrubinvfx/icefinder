@@ -86,9 +86,15 @@ const VALID_AFFILIATE_CATEGORIES: ReadonlySet<string> = new Set<AffiliateSportCa
 ]);
 
 export function normalizeAffiliateCategory(category?: string | null): AffiliateSportCategory {
-  if (category && VALID_AFFILIATE_CATEGORIES.has(category)) {
-    return category as AffiliateSportCategory;
+  if (!category) return "all";
+  const trimmed = category.trim();
+  if (VALID_AFFILIATE_CATEGORIES.has(trimmed)) {
+    return trimmed as AffiliateSportCategory;
   }
+  if (trimmed === "/drop-in-hockey") return "hockey_dropin";
+  if (trimmed === "/stick-and-puck") return "stick_and_puck";
+  if (trimmed === "/figure-skating") return "figure_buyon";
+  if (trimmed === "/public-skate") return "public_skate";
   return "all";
 }
 

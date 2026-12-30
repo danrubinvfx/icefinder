@@ -104,12 +104,28 @@ export function CapacityChip({ s, syncDelayed = false }: { s: SessionDTO; syncDe
       (s.requirements && s.requirements.includes("Lap Skate / Conditioning")) ||
       /lap\s*skat/i.test(s.rawTitle));
   if (isWalkIn) {
+    const extra = s as SessionDTO & { isFree?: boolean; price?: number | null };
+    const isFreeWalkIn =
+      extra.isFree === true ||
+      extra.price === 0 ||
+      s.cost === 0 ||
+      Boolean(s.requirements?.some((r) => /^(play\s*free|free)$/i.test(r))) ||
+      /\bplay\s*free\b|\bfree\b/i.test(s.rawTitle);
+
     return (
       <span
-        title="First-come, first-served at the front desk. No online reservation required."
-        className="inline-flex h-7 items-center gap-1.5 rounded-full bg-slate-100 px-2.5 text-xs font-semibold text-slate-800 ring-1 ring-slate-300"
+        title={
+          isFreeWalkIn
+            ? "Free drop-in session. First-come, first-served — no online reservation required."
+            : "First-come, first-served at the front desk. No online reservation required."
+        }
+        className={
+          isFreeWalkIn
+            ? "inline-flex h-7 items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200"
+            : "inline-flex h-7 items-center gap-1.5 rounded-full bg-slate-100 px-2.5 text-xs font-semibold text-slate-800 ring-1 ring-slate-300"
+        }
       >
-        <Footprints className="size-3.5" aria-hidden /> Walk-in · pay at door
+        <Footprints className="size-3.5" aria-hidden /> {isFreeWalkIn ? "Walk-in · free" : "Walk-in · pay at door"}
       </span>
     );
   }

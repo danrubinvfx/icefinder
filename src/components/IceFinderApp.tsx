@@ -45,6 +45,7 @@ type CategoryFilter = "all" | Category;
 
 const REFRESH_MS = 300_000;
 const STALE_SYNC_MS = 2 * 3_600_000; // 2 hours
+const OTTAWA_STALE_SYNC_MIN = 390; // 6.5 hours (matches 6h sync-ottawa.yml cadence)
 
 function providerForPlatform(platform: string): ProviderKey | null {
   if (platform === "activenet") return "activenet";
@@ -528,6 +529,9 @@ export function IceFinderApp({
 
   const delayedProviders = useMemo(() => {
     const delayed = new Set<ProviderKey>();
+    if (region === "ottawa") {
+      return delayed;
+    }
     const providers: ProviderKey[] = ["activenet", "perfectmind", "daysmart"];
     for (const p of providers) {
       const info = feed.providerSync?.[p];
@@ -539,10 +543,24 @@ export function IceFinderApp({
       }
     }
     return delayed;
-  }, [feed.providerSync, lastSyncAt, now]);
+  }, [feed.providerSync, lastSyncAt, now, region]);
 
-  const hasDelayedProvider = delayedProviders.size > 0;
-  const syncTone = hasDelayedProvider ? "stale" : syncAgeMin < 30 ? "fresh" : syncAgeMin <= 120 ? "stale" : "old";
+  const hasDelayedProvider =
+    region === "ottawa"
+      ? Boolean(lastSyncAt && syncAgeMin > OTTAWA_STALE_SYNC_MIN)
+      : delayedProviders.size > 0;
+  const syncTone =
+    region === "ottawa"
+      ? syncAgeMin <= OTTAWA_STALE_SYNC_MIN
+        ? "fresh"
+        : "stale"
+      : hasDelayedProvider
+      ? "stale"
+      : syncAgeMin < 30
+      ? "fresh"
+      : syncAgeMin <= 120
+      ? "stale"
+      : "old";
 
   const openPicker = () => {
     const el = dateInputRef.current;

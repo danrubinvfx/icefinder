@@ -16,7 +16,7 @@ import { sessionKey } from "../src/lib/normalize";
 const isDryRun = process.argv.includes("--dry-run");
 
 async function main() {
-  const sessions = await collectOttawaSessions({ days: 7 });
+  const sessions = await collectOttawaSessions({ days: 10 });
   console.log(`[Ottawa] Collected ${sessions.length} total sessions across ${OTTAWA_FACILITIES.length} facilities.`);
 
   if (isDryRun) {

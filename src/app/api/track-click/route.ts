@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { normalizeAffiliateCategory } from "@/lib/analytics";
 
 export const dynamic = "force-dynamic";
 
@@ -14,10 +15,9 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: false }, { status: 400 });
     }
 
-    const category =
-      typeof body.category === "string" && body.category.trim()
-        ? body.category.trim().slice(0, 64)
-        : null;
+    const category = normalizeAffiliateCategory(
+      typeof body.category === "string" ? body.category : null,
+    );
     const page =
       typeof body.page === "string" && body.page.trim()
         ? body.page.trim().slice(0, 256)

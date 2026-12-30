@@ -2,10 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, ShieldCheck, ShoppingBag, Sparkles } from "lucide-react";
 import { Footer } from "@/components/Footer";
+import { GearHubItems } from "@/components/GearHubItems";
 import { PopularGearStrip, type PopularGearItem } from "@/components/PopularGearStrip";
 import {
   FIGURE_SKATING_GEAR,
   HOCKEY_GEAR,
+  getFigureSkatingGear,
+  getHockeyGear,
   type AffiliateCategory,
   type AffiliatePartner,
 } from "@/lib/affiliates";
@@ -72,6 +75,13 @@ export default function GearHubPage() {
       "figure_buyon",
     ),
   ];
+
+  const topHockeyItems = getHockeyGear()
+    .filter((item) => item.url.trim() !== "")
+    .slice(0, 3);
+  const topFigureItems = getFigureSkatingGear()
+    .filter((item) => item.url.trim() !== "")
+    .slice(0, 3);
 
   return (
     <div className="min-h-dvh bg-slate-50 text-slate-900">
@@ -149,6 +159,8 @@ export default function GearHubPage() {
             </span>
           </Link>
         </div>
+
+        <GearHubItems hockeyItems={topHockeyItems} figureItems={topFigureItems} />
 
         <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
           <div>

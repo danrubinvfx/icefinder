@@ -254,7 +254,7 @@ export function parseOttawaFacilityHtml(
   html: string,
   options?: { days?: number; now?: Date },
 ): NormalizedSession[] {
-  const days = options?.days ?? 7;
+  const days = options?.days ?? 10;
   const now = options?.now ?? new Date();
   const todayYmd = localYmd(now, OTTAWA_TIMEZONE);
   const windowEndYmd = addDaysYmd(todayYmd, days - 1);
