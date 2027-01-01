@@ -325,7 +325,7 @@ export async function collectVancouver(
     const existing = sessions.get(key);
     if (existing) {
       existing.totalSpots += total;
-      existing.openSpots += Math.max(0, total - enrolled);
+      existing.openSpots = (existing.openSpots ?? 0) + Math.max(0, total - enrolled);
       continue;
     }
 

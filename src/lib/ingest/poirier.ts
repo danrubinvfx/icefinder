@@ -17,6 +17,7 @@ import {
   sanitizeSessionNotes,
 } from "../normalize";
 import { fetchJson } from "./http";
+import { parsePerfectMindAvailability, type PerfectMindClass } from "./perfectmind";
 import type { NormalizedSession } from "./types";
 
 export const POIRIER_BOOKING_URL =
@@ -43,28 +44,6 @@ export interface PoirierSessionOptions {
  */
 export function poirierSessionKey(facilitySlug: string, startTime: Date, category: string): string {
   return `${facilitySlug}_${startTime.toISOString()}_${category}`;
-}
-
-interface PerfectMindClass {
-  EventId: string;
-  CourseIdTrimmed?: string;
-  EventName: string;
-  OccurrenceDate?: string;
-  FormattedStartDate?: string;
-  FormattedStartTime?: string;
-  FormattedEndTime?: string;
-  EventTimeDescription?: string;
-  Spots?: string;
-  PriceRange?: string;
-  Facility?: string;
-  Location?: string;
-  Details?: string;
-  Description?: string;
-  Notes?: string;
-  ExtraDetails?: string;
-  description?: string;
-  notes?: string;
-  extraDetails?: string;
 }
 
 interface PerfectMindClassesResponse {
@@ -94,12 +73,6 @@ function parseOccurrenceYmd(c: PerfectMindClass): string | null {
     }
   }
   return null;
-}
-
-function parseSpots(s?: string): number {
-  if (!s) return 20;
-  const m = s.match(/(\d+)\s*spots?/i);
-  return m ? Number(m[1]) : 20;
 }
 
 function parsePrice(range?: string): number | null {
@@ -176,7 +149,25 @@ async function fetchLivePoirierClasses(startDate: Date, endDate: Date): Promise<
         continue;
       }
 
-      const spotsLeft = parseSpots(c.Spots);
+      if (category === "hockey_dropin") {
+        console.log(
+          `[poirier hockey_dropin raw] ${JSON.stringify({
+            EventName: c.EventName,
+            FormattedStartDate: c.FormattedStartDate,
+            FormattedStartTime: c.FormattedStartTime,
+            Spots: c.Spots,
+            SpotsLeft: c.SpotsLeft,
+            AvailableSpots: c.AvailableSpots,
+            MaxSpots: c.MaxSpots,
+            Status: c.Status,
+            IsFull: c.IsFull,
+            WaitlistCount: c.WaitlistCount,
+            BookButtonText: c.BookButtonText,
+          })}`,
+        );
+      }
+
+      const { openSpots: spotsLeft, waitlistCount } = parsePerfectMindAvailability(c);
       const cost = parsePrice(c.PriceRange);
       const activityId = c.CourseIdTrimmed ? Number(c.CourseIdTrimmed) : null;
       const externalId = c.EventId ? `perfectmind:${c.EventId}` : null;
@@ -193,9 +184,9 @@ async function fetchLivePoirierClasses(startDate: Date, endDate: Date): Promise<
         rink,
         startTime,
         endTime,
-        totalSpots: Math.max(spotsLeft, 25),
+        totalSpots: Math.max(spotsLeft ?? 0, 25),
         openSpots: spotsLeft,
-        waitlistCount: 0,
+        waitlistCount,
         isGoalieFree: false,
         goalieSpots: null,
         goaliesRegistered: null,
@@ -213,7 +204,7 @@ async function fetchLivePoirierClasses(startDate: Date, endDate: Date): Promise<
     for (const { key, item } of goalieRows) {
       const parent = sessions.get(key);
       if (!parent) continue;
-      const gSpots = parseSpots(item.Spots);
+      const { openSpots: gSpots } = parsePerfectMindAvailability(item);
       parent.goalieSpots = gSpots;
       parent.goaliesRegistered = 0;
       parent.isGoalieFree = true;
@@ -261,7 +252,7 @@ export function generatePoirierTimetable(startDate: Date, endDate: Date): Normal
     rawTitle: string;
     category: Category;
     totalSpots?: number;
-    openSpots?: number;
+    openSpots?: number | null;
     cost?: number;
     rink?: string;
     isGoalieFree?: boolean;
@@ -276,7 +267,7 @@ export function generatePoirierTimetable(startDate: Date, endDate: Date): Normal
     if (startTime < startDate || startTime >= endDate) return;
 
     const total = opts.totalSpots ?? 25;
-    const open = opts.openSpots ?? total;
+    const open = opts.openSpots ?? null;
     const rawDesc = opts.notes ?? defaultPoirierDescription(opts.rawTitle, opts.category);
     const notes = sanitizeSessionNotes(rawDesc);
     const requirements = extractSessionRequirements(rawDesc, opts.rawTitle);
@@ -298,7 +289,7 @@ export function generatePoirierTimetable(startDate: Date, endDate: Date): Normal
       bookingUrl:
         opts.category === "public_skate" ? POIRIER_PUBLIC_SKATE_BOOKING_URL : POIRIER_BOOKING_URL,
       source: opts.source ?? "schedule",
-      is_walkin: opts.is_walkin ?? false,
+      is_walkin: opts.is_walkin ?? true,
       externalId: null,
       requirements,
       notes,
@@ -782,10 +773,11 @@ export async function upsertPoirierSessions(
       select: { id: true, openSpots: true, bookingUrl: true },
     });
 
-    if (existing && existing.openSpots === 0 && s.openSpots > 0) {
+    const nextOpenSpots = s.openSpots ?? 0;
+    if (existing && existing.openSpots === 0 && nextOpenSpots > 0) {
       transitioned.push({
         sessionKey: id,
-        openSpots: s.openSpots,
+        openSpots: nextOpenSpots,
         bookingUrl: s.bookingUrl || existing.bookingUrl,
       });
     }
@@ -798,8 +790,9 @@ export async function upsertPoirierSessions(
         rink: s.rink,
         endTime: s.endTime,
         totalSpots: s.totalSpots,
-        openSpots: s.openSpots,
-        waitlistCount: s.waitlistCount,
+        openSpots: nextOpenSpots,
+        waitlistCount: s.waitlistCount ?? 0,
+        updatedAt: new Date(),
         isGoalieFree: s.isGoalieFree,
         goalieSpots: s.goalieSpots,
         goaliesRegistered: s.goaliesRegistered,
@@ -820,8 +813,8 @@ export async function upsertPoirierSessions(
         startTime: s.startTime,
         endTime: s.endTime,
         totalSpots: s.totalSpots,
-        openSpots: s.openSpots,
-        waitlistCount: s.waitlistCount,
+        openSpots: nextOpenSpots,
+        waitlistCount: s.waitlistCount ?? 0,
         isGoalieFree: s.isGoalieFree,
         goalieSpots: s.goalieSpots,
         goaliesRegistered: s.goaliesRegistered,

@@ -35,7 +35,7 @@ import {
 import { fetchJson } from "./http";
 import type { IngestLogger, IngestWindow, NormalizedSession } from "./types";
 
-interface PerfectMindClass {
+export interface PerfectMindClass {
   EventId: string;
   CourseIdTrimmed?: string;
   EventName: string;
@@ -44,7 +44,15 @@ interface PerfectMindClass {
   FormattedStartTime?: string; // e.g. "09:00 AM"
   FormattedEndTime?: string; // e.g. "11:00 AM"
   EventTimeDescription?: string; // e.g. "09:00 am - 11:00 am"
-  Spots?: string; // e.g. "20 spots left" or ""
+  Spots?: string; // e.g. "20 spots left", "Full", "FULL - Waitlist Available", or ""
+  SpotsLeft?: number | string | null;
+  AvailableSpots?: number | string | null;
+  MaxSpots?: number | string | null;
+  Status?: string | null;
+  IsFull?: boolean | null;
+  WaitlistCount?: number | string | null;
+  BookButtonText?: string | null;
+  BookButtonDescription?: string | null;
   PriceRange?: string; // e.g. "$0.00 - $7.90"
   Facility?: string; // e.g. "Registered Visits - Coliseum"
   Location?: string; // e.g. "Richmond Ice Centre"
@@ -177,10 +185,42 @@ function parsePrice(range?: string): number | null {
   return nums.length ? nums[0] : 0;
 }
 
-function parseSpots(s?: string): number {
-  if (!s) return 20;
-  const m = s.match(/(\d+)\s*spots?/i);
-  return m ? Number(m[1]) : 20;
+export function parsePerfectMindAvailability(c: PerfectMindClass): {
+  openSpots: number | null;
+  waitlistCount: number;
+} {
+  const rawWaitlist = c.WaitlistCount ?? null;
+  const waitlistCount =
+    rawWaitlist !== null && rawWaitlist !== "" && Number.isFinite(Number(rawWaitlist))
+      ? Math.max(0, Number(rawWaitlist))
+      : 0;
+
+  const statusText = [c.Spots, c.Status, c.BookButtonText, c.BookButtonDescription]
+    .filter((v): v is string => typeof v === "string" && v.trim().length > 0)
+    .join(" ");
+
+  if (
+    c.IsFull === true ||
+    /\b(full|waitlist|closed)\b/i.test(statusText) ||
+    /\b0\s*spots?\b/i.test(c.Spots ?? "")
+  ) {
+    return { openSpots: 0, waitlistCount };
+  }
+
+  if (c.Spots) {
+    const m = c.Spots.match(/(\d+)\s*spots?/i);
+    if (m) {
+      const parsed = Number(m[1]);
+      return { openSpots: Number.isFinite(parsed) ? parsed : null, waitlistCount };
+    }
+  }
+
+  const rawAvail = c.SpotsLeft ?? c.AvailableSpots ?? null;
+  if (rawAvail !== null && rawAvail !== "" && Number.isFinite(Number(rawAvail))) {
+    return { openSpots: Math.max(0, Number(rawAvail)), waitlistCount };
+  }
+
+  return { openSpots: null, waitlistCount };
 }
 
 function matchesDeltaFacility(loc: string, slug: string): boolean {
@@ -389,7 +429,25 @@ export async function collectPerfectMind(
       continue;
     }
 
-    const spotsLeft = parseSpots(c.Spots);
+    if (facility.slug === "poirier" && category === "hockey_dropin") {
+      log.info(
+        `  perfectmind[poirier hockey_dropin]: ${JSON.stringify({
+          EventName: c.EventName,
+          FormattedStartDate: c.FormattedStartDate,
+          FormattedStartTime: c.FormattedStartTime,
+          Spots: c.Spots,
+          SpotsLeft: c.SpotsLeft,
+          AvailableSpots: c.AvailableSpots,
+          MaxSpots: c.MaxSpots,
+          Status: c.Status,
+          IsFull: c.IsFull,
+          WaitlistCount: c.WaitlistCount,
+          BookButtonText: c.BookButtonText,
+        })}`,
+      );
+    }
+
+    const { openSpots: spotsLeft, waitlistCount } = parsePerfectMindAvailability(c);
     const cost = parsePrice(c.PriceRange);
     const activityId = c.CourseIdTrimmed ? Number(c.CourseIdTrimmed) : null;
     const externalId = c.EventId ? `perfectmind:${c.EventId}` : null;
@@ -457,9 +515,9 @@ export async function collectPerfectMind(
       rink,
       startTime,
       endTime,
-      totalSpots: Math.max(spotsLeft, 25),
+      totalSpots: Math.max(spotsLeft ?? 0, 25),
       openSpots: spotsLeft,
-      waitlistCount: 0,
+      waitlistCount,
       isGoalieFree: false,
       goalieSpots: null,
       goaliesRegistered: null,
@@ -476,7 +534,7 @@ export async function collectPerfectMind(
   for (const { key, item } of goalieRows) {
     const parent = sessions.get(key);
     if (!parent) continue;
-    const gSpots = parseSpots(item.Spots);
+    const { openSpots: gSpots } = parsePerfectMindAvailability(item);
     parent.goalieSpots = gSpots;
     parent.goaliesRegistered = 0;
     parent.isGoalieFree = true;

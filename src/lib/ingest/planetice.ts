@@ -175,7 +175,7 @@ export async function collectPlanetIce(
     const existing = sessions.get(key);
     if (existing) {
       existing.totalSpots += total;
-      existing.openSpots += open;
+      existing.openSpots = (existing.openSpots ?? 0) + open;
       const rink = resources.get(String(a.resource_id));
       if (rink && existing.rink && !existing.rink.includes(rink)) {
         existing.rink += ` + ${rink.replace(/^Rink\s*/i, "")}`;

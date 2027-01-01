@@ -9,7 +9,7 @@ export interface NormalizedSession {
   startTime: Date;
   endTime: Date;
   totalSpots: number;
-  openSpots: number;
+  openSpots: number | null;
   waitlistCount: number;
   isGoalieFree: boolean;
   goalieSpots: number | null;

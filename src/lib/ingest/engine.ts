@@ -638,10 +638,11 @@ export async function runIngestion(prisma: PrismaClient, opts: IngestOptions): P
         if (!facilityId) return;
 
         const existing = existingMap.get(id);
-        if (existing && existing.openSpots === 0 && s.openSpots > 0) {
+        const nextOpenSpots = s.openSpots ?? 0;
+        if (existing && existing.openSpots === 0 && nextOpenSpots > 0) {
           allTransitioned.push({
             sessionKey: id,
-            openSpots: s.openSpots,
+            openSpots: nextOpenSpots,
             bookingUrl: s.bookingUrl || existing.bookingUrl,
           });
         }
@@ -649,8 +650,9 @@ export async function runIngestion(prisma: PrismaClient, opts: IngestOptions): P
         await prisma.iceSession.upsert({
           where: { id },
           update: {
-            openSpots: s.openSpots,
-            waitlistCount: s.waitlistCount,
+            openSpots: nextOpenSpots,
+            waitlistCount: s.waitlistCount ?? 0,
+            updatedAt: new Date(),
             totalSpots: s.totalSpots,
             goalieSpots: s.goalieSpots,
             goaliesRegistered: s.goaliesRegistered,
@@ -675,8 +677,8 @@ export async function runIngestion(prisma: PrismaClient, opts: IngestOptions): P
             startTime: s.startTime,
             endTime: s.endTime,
             totalSpots: s.totalSpots,
-            openSpots: s.openSpots,
-            waitlistCount: s.waitlistCount,
+            openSpots: nextOpenSpots,
+            waitlistCount: s.waitlistCount ?? 0,
             isGoalieFree: s.isGoalieFree,
             goalieSpots: s.goalieSpots,
             goaliesRegistered: s.goaliesRegistered,

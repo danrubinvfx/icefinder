@@ -306,7 +306,7 @@ export async function collectActiveNet(
     if (existing) {
       // Two listings for the same slot (e.g. two rinks) — fold capacity together.
       existing.totalSpots += total;
-      existing.openSpots += Math.max(0, total - enrolled);
+      existing.openSpots = (existing.openSpots ?? 0) + Math.max(0, total - enrolled);
       continue;
     }
 
@@ -611,10 +611,11 @@ export async function upsertLangleySessions(
       select: { id: true, openSpots: true, bookingUrl: true },
     });
 
-    if (existing && existing.openSpots === 0 && s.openSpots > 0) {
+    const nextOpenSpots = s.openSpots ?? 0;
+    if (existing && existing.openSpots === 0 && nextOpenSpots > 0) {
       transitioned.push({
         sessionKey: id,
-        openSpots: s.openSpots,
+        openSpots: nextOpenSpots,
         bookingUrl: s.bookingUrl || existing.bookingUrl,
       });
     }
@@ -634,8 +635,9 @@ export async function upsertLangleySessions(
         startTime: s.startTime,
         endTime: s.endTime,
         totalSpots: s.totalSpots,
-        openSpots: s.openSpots,
-        waitlistCount: s.waitlistCount,
+        openSpots: nextOpenSpots,
+        waitlistCount: s.waitlistCount ?? 0,
+        updatedAt: new Date(),
         isGoalieFree: s.isGoalieFree,
         goalieSpots: s.goalieSpots,
         goaliesRegistered: s.goaliesRegistered,
@@ -656,8 +658,8 @@ export async function upsertLangleySessions(
         startTime: s.startTime,
         endTime: s.endTime,
         totalSpots: s.totalSpots,
-        openSpots: s.openSpots,
-        waitlistCount: s.waitlistCount,
+        openSpots: nextOpenSpots,
+        waitlistCount: s.waitlistCount ?? 0,
         isGoalieFree: s.isGoalieFree,
         goalieSpots: s.goalieSpots,
         goaliesRegistered: s.goaliesRegistered,
