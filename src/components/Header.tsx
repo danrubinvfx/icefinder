@@ -99,7 +99,7 @@ export function Header({
         {mounted && hasDelayedProvider && (
           <span
             className="hidden md:inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-300"
-            title="One or more arena feeds have not synced in over 2 hours. Verify spot counts on the city site."
+            title="One or more arena feeds have not synced in over 90 minutes. Verify spot counts on the city site."
           >
             <span className="size-1.5 rounded-full bg-amber-500" aria-hidden />
             Sync delayed · verify on city site

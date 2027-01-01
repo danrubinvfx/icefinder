@@ -64,3 +64,61 @@ export function relativeTime(iso: string, now = Date.now()) {
   if (h < 24) return `${h} hr ago`;
   return `${Math.round(h / 24)} d ago`;
 }
+
+export interface SyncFreshness {
+  state: "fresh" | "aging" | "stale";
+  ageMin: number;
+  label: string;
+  compactLabel: string;
+  dotClass: string;
+}
+
+export function getSyncFreshness(iso: string | null | undefined, now = Date.now()): SyncFreshness {
+  if (!iso) {
+    return {
+      state: "stale",
+      ageMin: Infinity,
+      label: "Awaiting first sync",
+      compactLabel: "Awaiting sync",
+      dotClass: "bg-slate-400",
+    };
+  }
+  const ts = new Date(iso).getTime();
+  if (!Number.isFinite(ts)) {
+    return {
+      state: "stale",
+      ageMin: Infinity,
+      label: "Awaiting first sync",
+      compactLabel: "Awaiting sync",
+      dotClass: "bg-slate-400",
+    };
+  }
+  const ageMin = Math.max(0, Math.round((now - ts) / 60_000));
+  if (ageMin < 45) {
+    return {
+      state: "fresh",
+      ageMin,
+      label: ageMin < 1 ? "Synced just now" : `Synced ${ageMin}m ago`,
+      compactLabel: "Synced",
+      dotClass: "bg-emerald-500",
+    };
+  }
+  if (ageMin <= 90) {
+    return {
+      state: "aging",
+      ageMin,
+      label: `Synced ${ageMin}m ago`,
+      compactLabel: `Synced ${ageMin}m ago`,
+      dotClass: "bg-amber-500",
+    };
+  }
+  const hours = Math.max(1, Math.round(ageMin / 60));
+  const ageText = hours >= 24 ? `${Math.round(hours / 24)}d` : `${hours}h`;
+  return {
+    state: "stale",
+    ageMin,
+    label: `Stale · ${ageText} ago`,
+    compactLabel: `Stale · ${ageText} ago`,
+    dotClass: "bg-slate-400",
+  };
+}

@@ -28,7 +28,7 @@ import {
 } from "@/lib/domain";
 import { FACILITY_CONTACTS } from "@/lib/facilities";
 import { extractSessionRequirements, sanitizeSessionNotes } from "@/lib/normalize";
-import { formatTimeRange } from "@/lib/time";
+import { formatTimeRange, getSyncFreshness, type SyncFreshness } from "@/lib/time";
 import { resolveBookingUrl } from "@/lib/links";
 import type { SessionDTO } from "@/lib/queries";
 import { trackOutboundBooking, trackSessionShare } from "@/lib/analytics";
@@ -84,7 +84,15 @@ function getRequirementBadgeStyle(req: string): string {
   return "bg-amber-50/90 text-amber-900 ring-1 ring-amber-200/90 font-semibold";
 }
 
-export function CapacityChip({ s, syncDelayed = false }: { s: SessionDTO; syncDelayed?: boolean }) {
+export function CapacityChip({
+  s,
+  freshness,
+  syncDelayed = false,
+}: {
+  s: SessionDTO;
+  freshness: SyncFreshness;
+  syncDelayed?: boolean;
+}) {
   if (isSpecialSession(s)) {
     return (
       <span
@@ -129,17 +137,6 @@ export function CapacityChip({ s, syncDelayed = false }: { s: SessionDTO; syncDe
       </span>
     );
   }
-  if (syncDelayed && s.source === "live") {
-    return (
-      <span
-        title="Feed sync is delayed over 2 hours. Verify live spots on the city site."
-        className="inline-flex h-7 items-center gap-1.5 rounded-full bg-amber-50 px-2.5 text-xs font-semibold text-amber-800 ring-1 ring-amber-300"
-      >
-        <span className="size-2 rounded-full bg-amber-500" aria-hidden />
-        Sync delayed · verify on city site
-      </span>
-    );
-  }
   if (s.openSpots <= 0) {
     return (
       <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-red-50 px-2.5 text-xs font-semibold text-red-700 ring-1 ring-red-200">
@@ -148,18 +145,38 @@ export function CapacityChip({ s, syncDelayed = false }: { s: SessionDTO; syncDe
       </span>
     );
   }
-  if (s.openSpots <= 2) {
+  const spotsText = `${s.openSpots} spot${s.openSpots === 1 ? "" : "s"} left`;
+  if (freshness.state === "stale" || (syncDelayed && s.source === "live")) {
+    const staleLabel = freshness.ageMin > 90 ? freshness.compactLabel : "Stale · verify on site";
     return (
-      <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-amber-50 px-2.5 text-xs font-semibold text-amber-800 ring-1 ring-amber-300">
-        <span className="size-2 rounded-full bg-amber-500" aria-hidden />
-        Live · {s.openSpots} spot{s.openSpots === 1 ? "" : "s"} left · Act fast
+      <span
+        title="Feed sync is over 90 minutes old. Verify spots on the city site."
+        className="inline-flex h-7 items-center gap-1.5 rounded-full bg-slate-100 px-2.5 text-xs font-semibold text-slate-700 ring-1 ring-slate-300"
+      >
+        <span className={`size-2 rounded-full ${freshness.dotClass}`} aria-hidden />
+        {staleLabel} · {spotsText}
+      </span>
+    );
+  }
+  if (freshness.state === "aging" || s.openSpots <= 2) {
+    const prefix = freshness.state === "aging" ? freshness.compactLabel : freshness.compactLabel;
+    return (
+      <span
+        title={freshness.label}
+        className="inline-flex h-7 items-center gap-1.5 rounded-full bg-amber-50 px-2.5 text-xs font-semibold text-amber-800 ring-1 ring-amber-300"
+      >
+        <span className={`size-2 rounded-full ${freshness.dotClass}`} aria-hidden />
+        {prefix} · {spotsText}{s.openSpots <= 2 ? " · Act fast" : ""}
       </span>
     );
   }
   return (
-    <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
-      <span className="size-2 rounded-full bg-emerald-500" aria-hidden />
-      Live · {s.openSpots} spots left
+    <span
+      title={freshness.label}
+      className="inline-flex h-7 items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200"
+    >
+      <span className={`size-2 rounded-full ${freshness.dotClass}`} aria-hidden />
+      {freshness.compactLabel} · {spotsText}
     </span>
   );
 }
@@ -167,14 +184,19 @@ export function CapacityChip({ s, syncDelayed = false }: { s: SessionDTO; syncDe
 export function SessionCard({
   s,
   relUpdated,
+  lastSyncAt,
+  now = Date.now(),
   syncDelayed = false,
   distanceKm,
 }: {
   s: SessionDTO;
-  relUpdated: string;
+  relUpdated?: string;
+  lastSyncAt?: string | null;
+  now?: number;
   syncDelayed?: boolean;
   distanceKm?: number;
 }) {
+  const freshness = getSyncFreshness(s.updatedAt || lastSyncAt, now);
   const [modalOpen, setModalOpen] = useState(false);
   const [alertModalOpen, setAlertModalOpen] = useState(false);
   const [reportModalOpen, setReportModalOpen] = useState(false);
@@ -506,7 +528,7 @@ export function SessionCard({
           </div>
 
           <div className="flex items-center justify-between gap-3 sm:flex-col sm:items-end sm:justify-center">
-            <CapacityChip s={s} syncDelayed={syncDelayed} />
+            <CapacityChip s={s} freshness={freshness} syncDelayed={syncDelayed} />
             {isSpecial ? (
               <button
                 type="button"
@@ -578,14 +600,17 @@ export function SessionCard({
           </div>
         </div>
         <div className="flex items-center justify-between border-t border-slate-100 px-5 py-2 text-xs font-medium text-slate-600">
-          <p suppressHydrationWarning>
-            {isSpecial
-              ? "⭐ Special Schedule · Offline Notice"
-              : s.source === "schedule"
-              ? "Published schedule"
-              : syncDelayed && s.source === "live"
-              ? "Sync delayed · verify on city site"
-              : `Spots updated ${relUpdated}`}
+          <p className="inline-flex items-center gap-1.5" suppressHydrationWarning>
+            {isSpecial ? (
+              "⭐ Special Schedule · Offline Notice"
+            ) : s.source === "schedule" ? (
+              "Published schedule"
+            ) : (
+              <>
+                <span className={`size-1.5 rounded-full ${freshness.dotClass}`} aria-hidden />
+                <span>{freshness.label || (relUpdated ? `Synced ${relUpdated}` : "Awaiting sync")}</span>
+              </>
+            )}
           </p>
           <div className="flex items-center gap-3">
             <AddToCalendarMenu session={s} variant="compact" />

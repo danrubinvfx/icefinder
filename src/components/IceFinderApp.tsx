@@ -26,9 +26,8 @@ import {
   addDaysYmd,
   formatDayHeading,
   formatDayNumber,
-  formatTime,
+  getSyncFreshness,
   localYmd,
-  relativeTime,
   shortDow,
   weekendDays,
 } from "@/lib/time";
@@ -44,7 +43,7 @@ type DateMode = "today" | "tomorrow" | "3days" | "week" | "weekend" | "pick";
 type CategoryFilter = "all" | Category;
 
 const REFRESH_MS = 300_000;
-const STALE_SYNC_MS = 2 * 3_600_000; // 2 hours
+const STALE_SYNC_MS = 90 * 60_000; // 90 minutes
 const OTTAWA_STALE_SYNC_MIN = 390; // 6.5 hours (matches 6h sync-ottawa.yml cadence)
 
 function providerForPlatform(platform: string): ProviderKey | null {
@@ -267,7 +266,7 @@ export function IceFinderApp({
         if (data.status === "cached") {
           setToast("Already up to date");
         } else if (data.status === "refreshed") {
-          setToast("Live sweep complete");
+          setToast("Sync complete");
         }
         setTimeout(() => setToast(null), 2500);
       }
@@ -545,22 +544,11 @@ export function IceFinderApp({
     return delayed;
   }, [feed.providerSync, lastSyncAt, now, region]);
 
+  const feedFreshness = getSyncFreshness(lastSyncAt, now);
   const hasDelayedProvider =
     region === "ottawa"
       ? Boolean(lastSyncAt && syncAgeMin > OTTAWA_STALE_SYNC_MIN)
-      : delayedProviders.size > 0;
-  const syncTone =
-    region === "ottawa"
-      ? syncAgeMin <= OTTAWA_STALE_SYNC_MIN
-        ? "fresh"
-        : "stale"
-      : hasDelayedProvider
-      ? "stale"
-      : syncAgeMin < 30
-      ? "fresh"
-      : syncAgeMin <= 120
-      ? "stale"
-      : "old";
+      : delayedProviders.size > 0 || feedFreshness.state === "stale";
 
   const openPicker = () => {
     const el = dateInputRef.current;
@@ -907,25 +895,21 @@ export function IceFinderApp({
 
       {/* ── Feed ─────────────────────────────────────────────── */}
       <main className="space-y-3 md:space-y-6 px-3 sm:px-4 pt-2.5 md:pt-4">
-        {/* Subtle inline live sync status + refresh */}
+        {/* Subtle inline sync freshness status + refresh */}
         <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-slate-500">
           <div className="flex items-center gap-1.5">
             <span
               className={`size-1.5 rounded-full ${
-                refreshing ? "bg-ice-500 animate-pulse" : syncTone === "fresh" ? "bg-emerald-500" : syncTone === "stale" ? "bg-amber-500" : "bg-slate-400"
+                refreshing ? "bg-ice-500 animate-pulse" : feedFreshness.dotClass
               }`}
               aria-hidden
             />
             <span className="tabular-nums" suppressHydrationWarning>
               {refreshing
-                ? "Checking live ice..."
+                ? "Checking ice availability..."
                 : !mounted
-                ? "Live · synced"
-                : lastSyncAt
-                ? hasDelayedProvider
-                  ? `Sync delayed · ${formatTime(lastSyncAt, timezone)}`
-                  : `Live · updated ${formatTime(lastSyncAt, timezone)}`
-                : "Awaiting first sync"}
+                ? "Synced"
+                : feedFreshness.label}
             </span>
             {toast && (
               <span role="status" className="ml-1 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-white">
@@ -1322,7 +1306,8 @@ export function IceFinderApp({
                   <SessionCard
                     key={s.id}
                     s={s}
-                    relUpdated={relativeTime(s.updatedAt, now)}
+                    lastSyncAt={lastSyncAt}
+                    now={now}
                     syncDelayed={syncDelayed}
                     distanceKm={sortByDistance && userLocation ? facilityDistances[s.facilitySlug] : undefined}
                   />
